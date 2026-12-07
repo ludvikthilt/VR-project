@@ -1,0 +1,667 @@
+[2026-12-07 11:47:01.818] [INF] [default] [NkXrSession.cpp:72 in Create] -> [NKXR] Session creee - systeme : NKXR Simulator
+
+[2026-12-07 11:47:01.818] [INF] [default] [NkGpuPolicy.cpp:112 in ApplyPreContext] -> [NkRHI_GpuPolicy] api=OpenGL pref=Default vendor=Any adapterIndex=-1
+
+[2026-12-07 11:47:02.598] [INF] [default] [NkOpenglDevice.cpp:952 in Initialize] -> [NkRHI_GL] Debug callback installe (severity>=2 -> NkLog)
+
+[2026-12-07 11:47:02.602] [INF] [default] [NkOpenglDevice.cpp:979 in Initialize] -> [NkRHI_GL] Initialized (GL 4.6, NVIDIA GeForce GTX 1050 Ti/PCIe/SSE2)
+
+[2026-12-07 11:47:02.607] [INF] [default] [NkDeviceFactory.cpp:131 in CreateForApi] -> [NkDeviceFactory] Device RHI cree: OpenGL | caps non disponibles
+
+[2026-12-07 11:47:02.614] [INF] [default] [main.cpp:236 in nkmain] -> [ChambreVR] Backend demande : opengl -> OK
+
+[2026-12-07 11:47:02.615] [INF] [default] [NkRendererImpl.cpp:78 in Initialize] -> [NkRendererImpl] Initialize start (api=1)
+
+[2026-12-07 11:47:02.616] [INF] [default] [NkRendererImpl.cpp:123 in Initialize] -> [NkRendererImpl] framesInFlight config=2 -> 3 (profondeur REELLE du device : les rings doivent la suivre, sinon deux frames consecutives partagent un slot)
+
+[2026-12-07 11:47:02.617] [INF] [default] [NkRendererImpl.cpp:145 in Initialize] -> [NkRendererImpl] FPS cap = 0 (0=vsync gere le rythme, env NK_FPS_CAP)
+
+[2026-12-07 11:47:02.618] [INF] [default] [NkRendererImpl.cpp:152 in Initialize] -> [NkRendererImpl]  step 0: InitRHI
+
+[2026-12-07 11:47:02.618] [INF] [default] [NkRendererImpl.cpp:157 in Initialize] -> [NkRendererImpl]  step 1: NkResources::Init
+
+[2026-12-07 11:47:02.621] [INF] [default] [NkResources.cpp:27 in Init] -> [NkResources]   1.a CreateDefaultTextures...
+
+[2026-12-07 11:47:02.623] [INF] [default] [NkResources.cpp:122 in CreateDefaultTextures] -> [NkResources]      White1x1...
+
+[2026-12-07 11:47:02.647] [INF] [default] [NkResources.cpp:124 in CreateDefaultTextures] -> [NkResources]      Black1x1...
+
+[2026-12-07 11:47:02.648] [INF] [default] [NkResources.cpp:126 in CreateDefaultTextures] -> [NkResources]      Normal1x1...
+
+[2026-12-07 11:47:02.653] [INF] [default] [NkResources.cpp:128 in CreateDefaultTextures] -> [NkResources]      Magenta1x1...
+
+[2026-12-07 11:47:02.656] [INF] [default] [NkResources.cpp:130 in CreateDefaultTextures] -> [NkResources]      Gray1x1...
+
+[2026-12-07 11:47:02.657] [INF] [default] [NkResources.cpp:132 in CreateDefaultTextures] -> [NkResources]      defaults done
+
+[2026-12-07 11:47:02.664] [INF] [default] [NkResources.cpp:32 in Init] -> [NkResources]   1.b CreateDefaultSamplers...
+
+[2026-12-07 11:47:02.665] [INF] [default] [NkResources.cpp:37 in Init] -> [NkResources]   1.c CreateStandardLayouts...
+
+[2026-12-07 11:47:02.668] [INF] [default] [NkResources.cpp:44 in Init] -> [NkResources]   1.d Init done
+
+[2026-12-07 11:47:02.670] [INF] [default] [NkRendererImpl.cpp:163 in Initialize] -> [NkRendererImpl]  step 2: NkShaderLibrary::Init
+
+[2026-12-07 11:47:02.671] [INF] [default] [NkRendererImpl.cpp:171 in Initialize] -> [NkRendererImpl]  step 3: NkRenderGraph::ctor
+
+[2026-12-07 11:47:02.671] [INF] [default] [NkRendererImpl.cpp:175 in Initialize] -> [NkRendererImpl]  step 4: NkTextureLibrary::Init
+
+[2026-12-07 11:47:02.672] [INF] [default] [NkRendererImpl.cpp:181 in Initialize] -> [NkRendererImpl]  step 5: NkMeshSystem::Init
+
+[2026-12-07 11:47:02.679] [INF] [default] [NkRendererImpl.cpp:187 in Initialize] -> [NkRendererImpl]  step 6: NkMaterialSystem::Init
+
+[2026-12-07 11:47:02.682] [INF] [default] [NkMaterialCollection.cpp:25 in Init] -> [NkMaterialCollection] Initialized (64 slots max, 1024 bytes UBO, 4 preset slots)
+
+[2026-12-07 11:47:02.682] [INF] [default] [NkMaterialLibrary.cpp:32 in Init] -> [NkMaterialLibrary] Initialized
+
+[2026-12-07 11:47:02.687] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Render2D' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Render2D/NkSL/render2d.vert.nksl
+
+[2026-12-07 11:47:02.692] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Render2D' vsGlsl=734 fsGlsl=7353 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:02.724] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Glow2D' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Glow2D/NkSL/glow2d.vert.nksl
+
+[2026-12-07 11:47:02.730] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Glow2D' vsGlsl=651 fsGlsl=652 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:02.732] [INF] [default] [NkRendererImpl.cpp:267 in Initialize] -> [NkRendererImpl]  step10: InitTextRenderer
+
+[2026-12-07 11:47:02.733] [INF] [default] [NkFontEmbedded.cpp:20475 in AddToAtlas] -> [NkFontEmbedded] Police 'ProggyClean' chargee : 13px
+
+[2026-12-07 11:47:02.736] [INF] [default] [NkFontAtlas.cpp:610 in Build] -> [NkFontAtlas] Build():215 glyphes rasterises, atlas 512x512, 37 points non nuls
+
+[2026-12-07 11:47:02.744] [INF] [default] [NkRendererImpl.cpp:277 in Initialize] -> [NkRendererImpl]  step12: InitOverlay
+
+[2026-12-07 11:47:02.751] [INF] [default] [NkRendererImpl.cpp:298 in Initialize] -> [NkRendererImpl]  step16: BuildDefaultRenderGraph
+
+[2026-12-07 11:47:02.751] [INF] [default] [NkRendererImpl.cpp:302 in Initialize] -> [NkRendererImpl] Initialize done
+
+[2026-12-07 11:47:02.751] [INF] [default] [main.cpp:254 in nkmain] -> [ChambreVR] Systeme : NKXR Simulator | oeil 640x714 | chambre 3.00 x 3.10 x 3.00 m
+
+[2026-12-07 11:47:02.759] [INF] [default] [NkRendererImpl.cpp:78 in Initialize] -> [NkRendererImpl] Initialize start (api=1)
+
+[2026-12-07 11:47:02.768] [INF] [default] [NkRendererImpl.cpp:123 in Initialize] -> [NkRendererImpl] framesInFlight config=2 -> 3 (profondeur REELLE du device : les rings doivent la suivre, sinon deux frames consecutives partagent un slot)
+
+[2026-12-07 11:47:02.768] [INF] [default] [NkRendererImpl.cpp:145 in Initialize] -> [NkRendererImpl] FPS cap = 0 (0=vsync gere le rythme, env NK_FPS_CAP)
+
+[2026-12-07 11:47:02.768] [INF] [default] [NkRendererImpl.cpp:152 in Initialize] -> [NkRendererImpl]  step 0: InitRHI
+
+[2026-12-07 11:47:02.768] [INF] [default] [NkRendererImpl.cpp:157 in Initialize] -> [NkRendererImpl]  step 1: NkResources::Init
+
+[2026-12-07 11:47:02.768] [INF] [default] [NkResources.cpp:27 in Init] -> [NkResources]   1.a CreateDefaultTextures...
+
+[2026-12-07 11:47:02.768] [INF] [default] [NkResources.cpp:122 in CreateDefaultTextures] -> [NkResources]      White1x1...
+
+[2026-12-07 11:47:02.769] [INF] [default] [NkResources.cpp:124 in CreateDefaultTextures] -> [NkResources]      Black1x1...
+
+[2026-12-07 11:47:02.788] [INF] [default] [NkResources.cpp:126 in CreateDefaultTextures] -> [NkResources]      Normal1x1...
+
+[2026-12-07 11:47:02.789] [INF] [default] [NkResources.cpp:128 in CreateDefaultTextures] -> [NkResources]      Magenta1x1...
+
+[2026-12-07 11:47:02.790] [INF] [default] [NkResources.cpp:130 in CreateDefaultTextures] -> [NkResources]      Gray1x1...
+
+[2026-12-07 11:47:02.791] [INF] [default] [NkResources.cpp:132 in CreateDefaultTextures] -> [NkResources]      defaults done
+
+[2026-12-07 11:47:02.797] [INF] [default] [NkResources.cpp:32 in Init] -> [NkResources]   1.b CreateDefaultSamplers...
+
+[2026-12-07 11:47:02.798] [INF] [default] [NkResources.cpp:37 in Init] -> [NkResources]   1.c CreateStandardLayouts...
+
+[2026-12-07 11:47:02.798] [INF] [default] [NkResources.cpp:44 in Init] -> [NkResources]   1.d Init done
+
+[2026-12-07 11:47:02.798] [INF] [default] [NkRendererImpl.cpp:163 in Initialize] -> [NkRendererImpl]  step 2: NkShaderLibrary::Init
+
+[2026-12-07 11:47:02.798] [INF] [default] [NkRendererImpl.cpp:171 in Initialize] -> [NkRendererImpl]  step 3: NkRenderGraph::ctor
+
+[2026-12-07 11:47:02.798] [INF] [default] [NkRendererImpl.cpp:175 in Initialize] -> [NkRendererImpl]  step 4: NkTextureLibrary::Init
+
+[2026-12-07 11:47:02.799] [INF] [default] [NkRendererImpl.cpp:181 in Initialize] -> [NkRendererImpl]  step 5: NkMeshSystem::Init
+
+[2026-12-07 11:47:02.801] [INF] [default] [NkRendererImpl.cpp:187 in Initialize] -> [NkRendererImpl]  step 6: NkMaterialSystem::Init
+
+[2026-12-07 11:47:02.801] [INF] [default] [NkMaterialCollection.cpp:25 in Init] -> [NkMaterialCollection] Initialized (64 slots max, 1024 bytes UBO, 4 preset slots)
+
+[2026-12-07 11:47:02.801] [INF] [default] [NkMaterialLibrary.cpp:32 in Init] -> [NkMaterialLibrary] Initialized
+
+[2026-12-07 11:47:02.801] [INF] [default] [NkRendererImpl.cpp:227 in Initialize] -> [NkRendererImpl]  step 7: InitShadow
+
+[2026-12-07 11:47:02.815] [INF] [default] [NkRendererImpl.cpp:232 in Initialize] -> [NkRendererImpl]  step 8: InitEnvironment
+
+[2026-12-07 11:47:02.863] [INF] [default] [NkEnvironmentSystem.cpp:175 in TryLoadIBLCache] -> [IBL] Cache charge (hit) : C:/Users/NNS/Documents/AIA_4/Semestre_01/ANI-IA_4087/Projet/VR-project/VR-project/Build/Bin/Debug-Windows/VR-project/cache/ibl/nk_ibl_29c9855a.bin
+
+[2026-12-07 11:47:02.865] [INF] [default] [NkRendererImpl.cpp:237 in Initialize] -> [NkRendererImpl]  step 9: InitRender3D
+
+[2026-12-07 11:47:03.017] [INF] [default] [NkRender3D.cpp:273 in Init] -> [NkRender3D] Tables LTC : ltc1=1 ltc2=1
+
+[2026-12-07 11:47:03.047] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PBR' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PBR/NkSL/pbr.vert.nksl
+
+[2026-12-07 11:47:03.051] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PBR' vsGlsl=2459 fsGlsl=43733 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.080] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Shadow' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Shadow/NkSL/shadow.vert.nksl
+
+[2026-12-07 11:47:03.081] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Shadow' vsGlsl=567 fsGlsl=37 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.082] [INF] [default] [NkRender3D.cpp:642 in Init] -> [NkRender3D] Shadow pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 11:47:03.084] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowLinear' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowLinear/NkSL/shadowlinear.vert.nksl
+
+[2026-12-07 11:47:03.085] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowLinear' vsGlsl=644 fsGlsl=244 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.086] [INF] [default] [NkRender3D.cpp:655 in Init] -> [NkRender3D] ShadowLinear shader compile: valid=1
+
+[2026-12-07 11:47:03.086] [INF] [default] [NkRender3D.cpp:675 in Init] -> [NkRender3D] ShadowLinear pipeline create: valid=1
+
+[2026-12-07 11:47:03.088] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowInstanced' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowInstanced/NkSL/shadowinstanced.vert.nksl
+
+[2026-12-07 11:47:03.090] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowInstanced' vsGlsl=768 fsGlsl=37 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.097] [INF] [default] [NkRender3D.cpp:687 in Init] -> [NkRender3D] ShadowInstanced shader compile: valid=1
+
+[2026-12-07 11:47:03.097] [INF] [default] [NkRender3D.cpp:705 in Init] -> [NkRender3D] ShadowInstanced pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 11:47:03.100] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Skin' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Skin/NkSL/skin.vert.nksl
+
+[2026-12-07 11:47:03.102] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Skin' vsGlsl=2682 fsGlsl=5147 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.106] [INF] [default] [NkRender3D.cpp:718 in Init] -> [NkRender3D] Skin shader compile: valid=1
+
+[2026-12-07 11:47:03.110] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Instanced' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Instanced/NkSL/instanced.vert.nksl
+
+[2026-12-07 11:47:03.112] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Instanced' vsGlsl=1538 fsGlsl=566 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.113] [INF] [default] [NkRender3D.cpp:730 in Init] -> [NkRender3D] Instanced shader compile: valid=1
+
+[2026-12-07 11:47:03.117] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Skybox' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Skybox/NkSL/skybox.vert.nksl
+
+[2026-12-07 11:47:03.120] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Skybox' vsGlsl=219 fsGlsl=17440 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.141] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'InfiniteGrid' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/InfiniteGrid/NkSL/infinitegrid.vert.nksl
+
+[2026-12-07 11:47:03.150] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'InfiniteGrid' vsGlsl=219 fsGlsl=4810 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.154] [INF] [default] [NkRender3D.cpp:747 in Init] -> [NkRender3D] InfiniteGrid shader compile: valid=1
+
+[2026-12-07 11:47:03.171] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowAlpha' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowAlpha/NkSL/shadowalpha.vert.nksl
+
+[2026-12-07 11:47:03.175] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowAlpha' vsGlsl=703 fsGlsl=1570 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.182] [INF] [default] [NkRender3D.cpp:794 in Init] -> [NkRender3D] ShadowAlpha pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 11:47:03.184] [INF] [default] [NkRender3D.cpp:799 in Init] -> [NkRender3D] Init final: ringValid=1 pbrShader.valid=1 (PBR pipeline: lazy create at 1st flush)
+
+[2026-12-07 11:47:03.185] [INF] [default] [NkRender3D.cpp:2448 in SetMaterialCollection] -> [NkRender3D] MaterialCollection UBO bind a set=0 binding=25
+
+[2026-12-07 11:47:03.186] [INF] [default] [NkVoxelAOSystem.cpp:52 in Init] -> [NkVoxelAOSystem] Init OK : 64x32x64 R8 (128 KB)
+
+[2026-12-07 11:47:03.189] [INF] [default] [NkRender3D.cpp:2473 in SetVoxelAO] -> [NkRender3D] VoxelAO texture bind a set=0 binding=27
+
+[2026-12-07 11:47:03.195] [INF] [default] [NkRendererImpl.cpp:272 in Initialize] -> [NkRendererImpl]  step11: InitPostProcess
+
+[2026-12-07 11:47:03.212] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_Tonemap' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_Tonemap/NkSL/pp_tonemap.vert.nksl
+
+[2026-12-07 11:47:03.218] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_Tonemap' vsGlsl=388 fsGlsl=2660 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.224] [INF] [default] [NkPostProcessStack.cpp:398 in Init] -> [NkPostProcessStack] Phase H.2 init : mBloomRT[0].IsValid()=1
+
+[2026-12-07 11:47:03.235] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_BloomDown' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_BloomDown/NkSL/pp_bloomdown.vert.nksl
+
+[2026-12-07 11:47:03.239] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_BloomDown' vsGlsl=359 fsGlsl=2433 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.254] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_BloomUp' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_BloomUp/NkSL/pp_bloomup.vert.nksl
+
+[2026-12-07 11:47:03.260] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_BloomUp' vsGlsl=359 fsGlsl=824 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.266] [INF] [default] [NkPostProcessStack.cpp:407 in Init] -> [NkPostProcessStack] Bloom shaders : down.valid=1 up.valid=1
+
+[2026-12-07 11:47:03.270] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_SSAO' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_SSAO/NkSL/pp_ssao.vert.nksl
+
+[2026-12-07 11:47:03.302] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_SSAO' vsGlsl=359 fsGlsl=2925 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.308] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_SSAOBlur' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_SSAOBlur/NkSL/pp_ssaoblur.vert.nksl
+
+[2026-12-07 11:47:03.320] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_SSAOBlur' vsGlsl=359 fsGlsl=787 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.324] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_AutoExposure' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_AutoExposure/NkSL/pp_autoexposure.vert.nksl
+
+[2026-12-07 11:47:03.333] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_AutoExposure' vsGlsl=266 fsGlsl=6146 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.341] [INF] [default] [NkPostProcessStack.cpp:504 in Init] -> [NkPostProcessStack] AutoExposure shader : valid=1
+
+[2026-12-07 11:47:03.347] [INF] [default] [NkPostProcessStack.cpp:521 in Init] -> [NkPostProcessStack] AutoExposure pipeline : valid=1
+
+[2026-12-07 11:47:03.350] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'MotionDbg' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/MotionDbg/NkSL/motiondbg.vert.nksl
+
+[2026-12-07 11:47:03.373] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'MotionDbg' vsGlsl=388 fsGlsl=366 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.401] [INF] [default] [NkPostProcessStack.cpp:538 in Init] -> [NkPostProcessStack] MotionDbg shader : valid=1
+
+[2026-12-07 11:47:03.443] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_TAA' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_TAA/NkSL/pp_taa.vert.nksl
+
+[2026-12-07 11:47:03.468] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_TAA' vsGlsl=388 fsGlsl=3200 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.490] [INF] [default] [NkPostProcessStack.cpp:545 in Init] -> [NkPostProcessStack] TAA shader : valid=1
+
+[2026-12-07 11:47:03.547] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_FXAA' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_FXAA/NkSL/pp_fxaa.vert.nksl
+
+[2026-12-07 11:47:03.601] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_FXAA' vsGlsl=359 fsGlsl=1848 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.625] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Blit' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Blit/NkSL/blit.vert.nksl
+
+[2026-12-07 11:47:03.634] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Blit' vsGlsl=359 fsGlsl=234 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.636] [INF] [default] [NkRendererImpl.cpp:282 in Initialize] -> [NkRendererImpl]  step13: InitVFX
+
+[2026-12-07 11:47:03.638] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Particles' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Particles/NkSL/particles.vert.nksl
+
+[2026-12-07 11:47:03.639] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Particles' vsGlsl=1084 fsGlsl=319 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.646] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Trail' vsGlsl=568 fsGlsl=477 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.659] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Decal' vsGlsl=697 fsGlsl=1187 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:03.702] [INF] [default] [NkRendererImpl.cpp:287 in Initialize] -> [NkRendererImpl]  step14: InitAnimation
+
+[2026-12-07 11:47:03.717] [INF] [default] [NkRendererImpl.cpp:298 in Initialize] -> [NkRendererImpl]  step16: BuildDefaultRenderGraph
+
+[2026-12-07 11:47:03.731] [INF] [default] [NkRendererImpl.cpp:302 in Initialize] -> [NkRendererImpl] Initialize done
+
+[2026-12-07 11:47:03.738] [INF] [default] [NkRendererImpl.cpp:564 in RebuildRenderGraph] -> [NkRendererImpl] RebuildRenderGraph #1
+
+[2026-12-07 11:47:03.741] [INF] [default] [NkRendererImpl.cpp:564 in RebuildRenderGraph] -> [NkRendererImpl] RebuildRenderGraph #2
+
+[2026-12-07 11:47:03.742] [INF] [default] [NkRendererImpl.cpp:564 in RebuildRenderGraph] -> [NkRendererImpl] RebuildRenderGraph #3
+
+[2026-12-07 11:47:03.746] [INF] [default] [NkRendererImpl.cpp:78 in Initialize] -> [NkRendererImpl] Initialize start (api=1)
+
+[2026-12-07 11:47:03.747] [INF] [default] [NkRendererImpl.cpp:123 in Initialize] -> [NkRendererImpl] framesInFlight config=2 -> 3 (profondeur REELLE du device : les rings doivent la suivre, sinon deux frames consecutives partagent un slot)
+
+[2026-12-07 11:47:03.747] [INF] [default] [NkRendererImpl.cpp:145 in Initialize] -> [NkRendererImpl] FPS cap = 0 (0=vsync gere le rythme, env NK_FPS_CAP)
+
+[2026-12-07 11:47:03.747] [INF] [default] [NkRendererImpl.cpp:152 in Initialize] -> [NkRendererImpl]  step 0: InitRHI
+
+[2026-12-07 11:47:03.748] [INF] [default] [NkRendererImpl.cpp:157 in Initialize] -> [NkRendererImpl]  step 1: NkResources::Init
+
+[2026-12-07 11:47:03.748] [INF] [default] [NkResources.cpp:27 in Init] -> [NkResources]   1.a CreateDefaultTextures...
+
+[2026-12-07 11:47:03.748] [INF] [default] [NkResources.cpp:122 in CreateDefaultTextures] -> [NkResources]      White1x1...
+
+[2026-12-07 11:47:03.748] [INF] [default] [NkResources.cpp:124 in CreateDefaultTextures] -> [NkResources]      Black1x1...
+
+[2026-12-07 11:47:03.748] [INF] [default] [NkResources.cpp:126 in CreateDefaultTextures] -> [NkResources]      Normal1x1...
+
+[2026-12-07 11:47:03.748] [INF] [default] [NkResources.cpp:128 in CreateDefaultTextures] -> [NkResources]      Magenta1x1...
+
+[2026-12-07 11:47:03.749] [INF] [default] [NkResources.cpp:130 in CreateDefaultTextures] -> [NkResources]      Gray1x1...
+
+[2026-12-07 11:47:03.749] [INF] [default] [NkResources.cpp:132 in CreateDefaultTextures] -> [NkResources]      defaults done
+
+[2026-12-07 11:47:03.750] [INF] [default] [NkResources.cpp:32 in Init] -> [NkResources]   1.b CreateDefaultSamplers...
+
+[2026-12-07 11:47:03.751] [INF] [default] [NkResources.cpp:37 in Init] -> [NkResources]   1.c CreateStandardLayouts...
+
+[2026-12-07 11:47:03.751] [INF] [default] [NkResources.cpp:44 in Init] -> [NkResources]   1.d Init done
+
+[2026-12-07 11:47:03.751] [INF] [default] [NkRendererImpl.cpp:163 in Initialize] -> [NkRendererImpl]  step 2: NkShaderLibrary::Init
+
+[2026-12-07 11:47:03.752] [INF] [default] [NkRendererImpl.cpp:171 in Initialize] -> [NkRendererImpl]  step 3: NkRenderGraph::ctor
+
+[2026-12-07 11:47:03.752] [INF] [default] [NkRendererImpl.cpp:175 in Initialize] -> [NkRendererImpl]  step 4: NkTextureLibrary::Init
+
+[2026-12-07 11:47:03.752] [INF] [default] [NkRendererImpl.cpp:181 in Initialize] -> [NkRendererImpl]  step 5: NkMeshSystem::Init
+
+[2026-12-07 11:47:03.754] [INF] [default] [NkRendererImpl.cpp:187 in Initialize] -> [NkRendererImpl]  step 6: NkMaterialSystem::Init
+
+[2026-12-07 11:47:03.755] [INF] [default] [NkMaterialCollection.cpp:25 in Init] -> [NkMaterialCollection] Initialized (64 slots max, 1024 bytes UBO, 4 preset slots)
+
+[2026-12-07 11:47:03.756] [INF] [default] [NkMaterialLibrary.cpp:32 in Init] -> [NkMaterialLibrary] Initialized
+
+[2026-12-07 11:47:03.758] [INF] [default] [NkRendererImpl.cpp:227 in Initialize] -> [NkRendererImpl]  step 7: InitShadow
+
+[2026-12-07 11:47:03.765] [INF] [default] [NkRendererImpl.cpp:232 in Initialize] -> [NkRendererImpl]  step 8: InitEnvironment
+
+[2026-12-07 11:47:03.797] [INF] [default] [NkEnvironmentSystem.cpp:175 in TryLoadIBLCache] -> [IBL] Cache charge (hit) : C:/Users/NNS/Documents/AIA_4/Semestre_01/ANI-IA_4087/Projet/VR-project/VR-project/Build/Bin/Debug-Windows/VR-project/cache/ibl/nk_ibl_29c9855a.bin
+
+[2026-12-07 11:47:03.802] [INF] [default] [NkRendererImpl.cpp:237 in Initialize] -> [NkRendererImpl]  step 9: InitRender3D
+
+[2026-12-07 11:47:03.971] [INF] [default] [NkRender3D.cpp:273 in Init] -> [NkRender3D] Tables LTC : ltc1=1 ltc2=1
+
+[2026-12-07 11:47:03.990] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PBR' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PBR/NkSL/pbr.vert.nksl
+
+[2026-12-07 11:47:03.998] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PBR' vsGlsl=2459 fsGlsl=43733 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.021] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Shadow' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Shadow/NkSL/shadow.vert.nksl
+
+[2026-12-07 11:47:04.022] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Shadow' vsGlsl=567 fsGlsl=37 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.023] [INF] [default] [NkRender3D.cpp:642 in Init] -> [NkRender3D] Shadow pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 11:47:04.024] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowLinear' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowLinear/NkSL/shadowlinear.vert.nksl
+
+[2026-12-07 11:47:04.031] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowLinear' vsGlsl=644 fsGlsl=244 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.031] [INF] [default] [NkRender3D.cpp:655 in Init] -> [NkRender3D] ShadowLinear shader compile: valid=1
+
+[2026-12-07 11:47:04.031] [INF] [default] [NkRender3D.cpp:675 in Init] -> [NkRender3D] ShadowLinear pipeline create: valid=1
+
+[2026-12-07 11:47:04.033] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowInstanced' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowInstanced/NkSL/shadowinstanced.vert.nksl
+
+[2026-12-07 11:47:04.034] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowInstanced' vsGlsl=768 fsGlsl=37 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.035] [INF] [default] [NkRender3D.cpp:687 in Init] -> [NkRender3D] ShadowInstanced shader compile: valid=1
+
+[2026-12-07 11:47:04.035] [INF] [default] [NkRender3D.cpp:705 in Init] -> [NkRender3D] ShadowInstanced pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 11:47:04.036] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Skin' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Skin/NkSL/skin.vert.nksl
+
+[2026-12-07 11:47:04.037] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Skin' vsGlsl=2682 fsGlsl=5147 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.040] [INF] [default] [NkRender3D.cpp:718 in Init] -> [NkRender3D] Skin shader compile: valid=1
+
+[2026-12-07 11:47:04.063] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Instanced' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Instanced/NkSL/instanced.vert.nksl
+
+[2026-12-07 11:47:04.065] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Instanced' vsGlsl=1538 fsGlsl=566 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.066] [INF] [default] [NkRender3D.cpp:730 in Init] -> [NkRender3D] Instanced shader compile: valid=1
+
+[2026-12-07 11:47:04.069] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Skybox' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Skybox/NkSL/skybox.vert.nksl
+
+[2026-12-07 11:47:04.070] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Skybox' vsGlsl=219 fsGlsl=17440 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.075] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'InfiniteGrid' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/InfiniteGrid/NkSL/infinitegrid.vert.nksl
+
+[2026-12-07 11:47:04.084] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'InfiniteGrid' vsGlsl=219 fsGlsl=4810 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.085] [INF] [default] [NkRender3D.cpp:747 in Init] -> [NkRender3D] InfiniteGrid shader compile: valid=1
+
+[2026-12-07 11:47:04.086] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowAlpha' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowAlpha/NkSL/shadowalpha.vert.nksl
+
+[2026-12-07 11:47:04.087] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowAlpha' vsGlsl=703 fsGlsl=1570 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.088] [INF] [default] [NkRender3D.cpp:794 in Init] -> [NkRender3D] ShadowAlpha pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 11:47:04.088] [INF] [default] [NkRender3D.cpp:799 in Init] -> [NkRender3D] Init final: ringValid=1 pbrShader.valid=1 (PBR pipeline: lazy create at 1st flush)
+
+[2026-12-07 11:47:04.089] [INF] [default] [NkRender3D.cpp:2448 in SetMaterialCollection] -> [NkRender3D] MaterialCollection UBO bind a set=0 binding=25
+
+[2026-12-07 11:47:04.091] [INF] [default] [NkVoxelAOSystem.cpp:52 in Init] -> [NkVoxelAOSystem] Init OK : 64x32x64 R8 (128 KB)
+
+[2026-12-07 11:47:04.098] [INF] [default] [NkRender3D.cpp:2473 in SetVoxelAO] -> [NkRender3D] VoxelAO texture bind a set=0 binding=27
+
+[2026-12-07 11:47:04.099] [INF] [default] [NkRendererImpl.cpp:272 in Initialize] -> [NkRendererImpl]  step11: InitPostProcess
+
+[2026-12-07 11:47:04.106] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_Tonemap' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_Tonemap/NkSL/pp_tonemap.vert.nksl
+
+[2026-12-07 11:47:04.113] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_Tonemap' vsGlsl=388 fsGlsl=2660 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.114] [INF] [default] [NkPostProcessStack.cpp:398 in Init] -> [NkPostProcessStack] Phase H.2 init : mBloomRT[0].IsValid()=1
+
+[2026-12-07 11:47:04.115] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_BloomDown' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_BloomDown/NkSL/pp_bloomdown.vert.nksl
+
+[2026-12-07 11:47:04.116] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_BloomDown' vsGlsl=359 fsGlsl=2433 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.118] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_BloomUp' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_BloomUp/NkSL/pp_bloomup.vert.nksl
+
+[2026-12-07 11:47:04.121] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_BloomUp' vsGlsl=359 fsGlsl=824 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.122] [INF] [default] [NkPostProcessStack.cpp:407 in Init] -> [NkPostProcessStack] Bloom shaders : down.valid=1 up.valid=1
+
+[2026-12-07 11:47:04.124] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_SSAO' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_SSAO/NkSL/pp_ssao.vert.nksl
+
+[2026-12-07 11:47:04.134] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_SSAO' vsGlsl=359 fsGlsl=2925 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.136] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_SSAOBlur' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_SSAOBlur/NkSL/pp_ssaoblur.vert.nksl
+
+[2026-12-07 11:47:04.138] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_SSAOBlur' vsGlsl=359 fsGlsl=787 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.147] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_AutoExposure' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_AutoExposure/NkSL/pp_autoexposure.vert.nksl
+
+[2026-12-07 11:47:04.149] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_AutoExposure' vsGlsl=266 fsGlsl=6146 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.151] [INF] [default] [NkPostProcessStack.cpp:504 in Init] -> [NkPostProcessStack] AutoExposure shader : valid=1
+
+[2026-12-07 11:47:04.152] [INF] [default] [NkPostProcessStack.cpp:521 in Init] -> [NkPostProcessStack] AutoExposure pipeline : valid=1
+
+[2026-12-07 11:47:04.154] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'MotionDbg' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/MotionDbg/NkSL/motiondbg.vert.nksl
+
+[2026-12-07 11:47:04.155] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'MotionDbg' vsGlsl=388 fsGlsl=366 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.155] [INF] [default] [NkPostProcessStack.cpp:538 in Init] -> [NkPostProcessStack] MotionDbg shader : valid=1
+
+[2026-12-07 11:47:04.157] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_TAA' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_TAA/NkSL/pp_taa.vert.nksl
+
+[2026-12-07 11:47:04.158] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_TAA' vsGlsl=388 fsGlsl=3200 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.165] [INF] [default] [NkPostProcessStack.cpp:545 in Init] -> [NkPostProcessStack] TAA shader : valid=1
+
+[2026-12-07 11:47:04.167] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PP_FXAA' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PP_FXAA/NkSL/pp_fxaa.vert.nksl
+
+[2026-12-07 11:47:04.168] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PP_FXAA' vsGlsl=359 fsGlsl=1848 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.169] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Blit' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Blit/NkSL/blit.vert.nksl
+
+[2026-12-07 11:47:04.171] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Blit' vsGlsl=359 fsGlsl=234 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.174] [INF] [default] [NkRendererImpl.cpp:282 in Initialize] -> [NkRendererImpl]  step13: InitVFX
+
+[2026-12-07 11:47:04.188] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Particles' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Particles/NkSL/particles.vert.nksl
+
+[2026-12-07 11:47:04.189] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Particles' vsGlsl=1084 fsGlsl=319 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.193] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Trail' vsGlsl=568 fsGlsl=477 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.203] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Decal' vsGlsl=697 fsGlsl=1187 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.206] [INF] [default] [NkRendererImpl.cpp:287 in Initialize] -> [NkRendererImpl]  step14: InitAnimation
+
+[2026-12-07 11:47:04.219] [INF] [default] [NkRendererImpl.cpp:298 in Initialize] -> [NkRendererImpl]  step16: BuildDefaultRenderGraph
+
+[2026-12-07 11:47:04.222] [INF] [default] [NkRendererImpl.cpp:302 in Initialize] -> [NkRendererImpl] Initialize done
+
+[2026-12-07 11:47:04.236] [INF] [default] [NkRendererImpl.cpp:564 in RebuildRenderGraph] -> [NkRendererImpl] RebuildRenderGraph #4
+
+[2026-12-07 11:47:04.248] [INF] [default] [NkRendererImpl.cpp:564 in RebuildRenderGraph] -> [NkRendererImpl] RebuildRenderGraph #5
+
+[2026-12-07 11:47:04.251] [INF] [default] [NkRendererImpl.cpp:564 in RebuildRenderGraph] -> [NkRendererImpl] RebuildRenderGraph #6
+
+[2026-12-07 11:47:04.266] [INF] [default] [main.cpp:352 in nkmain] -> [ChambreVR] Ecart des yeux : 63.0 mm | hauteur des yeux : 1.600 m
+
+[2026-12-07 11:47:04.270] [INF] [default] [NkRenderGraph.cpp:456 in Execute] -> [NkRenderGraph] Execute frame=1 : passes=21 swap=1280x714
+
+[2026-12-07 11:47:04.272] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Shadows' enabled=true hasExecute=true colors=0 hasDepth=false
+
+[2026-12-07 11:47:04.285] [INF] [default] [NkVirtualShadowMaps.cpp:251 in ComputeDirectionalCascade] -> [VSMAutoFit] bornes min=(-4.88904,0,-4.93904) max=(4.88904,3,4.93904) centre=(0,1.5,0) rayon=7.46512 texel=0.0145803m
+
+[2026-12-07 11:47:04.288] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Geometry' enabled=true hasExecute=true colors=1 hasDepth=true
+
+[2026-12-07 11:47:04.290] [INF] [default] [NkRender3D.cpp:878 in EnsurePBRPipeline] -> [NkRender3D] PBR pipeline (lazy) create: shader_valid=1 pipeline_valid=1 rp.id=0
+
+[2026-12-07 11:47:04.298] [INF] [default] [NkMaterialSystem.cpp:633 in UpdateInstanceDescriptors] -> [NkMaterialSystem] canal albedo lie : id=319 (blanc 1x1 = id=319) -> REPLI BLANC : rien n'a ete pose sur ? albedo ?
+
+[2026-12-07 11:47:04.298] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'SelectionMask' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.300] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'VFX' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.302] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'SSAO' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.303] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_0' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.304] [INF] [default] [NkRendererImpl.cpp:821 in ComputeBloomThreshold] -> [MESURE cas4] autoOn=0 cfgExpo=1 resolved=1 valid=1 stale=0 aeExposure=1 seuilBrut=1 bloomThr=7.24
+
+[2026-12-07 11:47:04.305] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Overlay3D' enabled=true hasExecute=true colors=1 hasDepth=true
+
+[2026-12-07 11:47:04.350] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'SSAO_Blur' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.353] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_1' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.364] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_2' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.370] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_3' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.372] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_4' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.373] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_5' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.382] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_4' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.383] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_3' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.386] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_2' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.389] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_1' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.396] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_0' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.397] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'PostProcess' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.400] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'FXAA_Final' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.401] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'SelectionOutline' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.404] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'SelOutline' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/SelOutline/NkSL/seloutline.vert.nksl
+
+[2026-12-07 11:47:04.406] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'SelOutline' vsGlsl=343 fsGlsl=2900 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.414] [INF] [default] [NkRender3D.cpp:1357 in EnsureSelOutlinePipeline] -> [NkRender3D] SelOutline pipeline create: shader_valid=1 pipeline_valid=1 rp.id=0
+
+[2026-12-07 11:47:04.416] [INF] [default] [NkRenderGraph.cpp:456 in Execute] -> [NkRenderGraph] Execute frame=2 : passes=21 swap=1280x714
+
+[2026-12-07 11:47:04.417] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Shadows' enabled=true hasExecute=true colors=0 hasDepth=false
+
+[2026-12-07 11:47:04.417] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Geometry' enabled=true hasExecute=true colors=1 hasDepth=true
+
+[2026-12-07 11:47:04.421] [INF] [default] [NkRender3D.cpp:878 in EnsurePBRPipeline] -> [NkRender3D] PBR pipeline (lazy) create: shader_valid=1 pipeline_valid=1 rp.id=0
+
+[2026-12-07 11:47:04.421] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'SelectionMask' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.423] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'VFX' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.427] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'SSAO' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.430] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_0' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.431] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Overlay3D' enabled=true hasExecute=true colors=1 hasDepth=true
+
+[2026-12-07 11:47:04.431] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'SSAO_Blur' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.432] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_1' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.433] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_2' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.434] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_3' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.436] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_4' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.437] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Down_5' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.437] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_4' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.437] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_3' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.439] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_2' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.439] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_1' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.439] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Bloom_Up_0' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.444] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'PostProcess' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.445] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'FXAA_Final' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.446] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'SelectionOutline' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:04.446] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'SelOutline' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/SelOutline/NkSL/seloutline.vert.nksl
+
+[2026-12-07 11:47:04.447] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'SelOutline' vsGlsl=343 fsGlsl=2900 hlsl(vs=0,fs=0)
+
+[2026-12-07 11:47:04.449] [INF] [default] [NkRender3D.cpp:1357 in EnsureSelOutlinePipeline] -> [NkRender3D] SelOutline pipeline create: shader_valid=1 pipeline_valid=1 rp.id=0
+
+[2026-12-07 11:47:04.449] [INF] [default] [NkRenderGraph.cpp:456 in Execute] -> [NkRenderGraph] Execute frame=3 : passes=1 swap=1280x714
+
+[2026-12-07 11:47:04.450] [INF] [default] [NkRenderGraph.cpp:492 in Execute] -> [NkRenderGraph]   pass 'Overlay2D' enabled=true hasExecute=true colors=1 hasDepth=false
+
+[2026-12-07 11:47:05.242] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 1062 soumission(s) (image 60)
+
+[2026-12-07 11:47:05.742] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 2142 soumission(s) (image 120)
+
+[2026-12-07 11:47:06.242] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 3222 soumission(s) (image 180)
+
+[2026-12-07 11:47:06.741] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 4302 soumission(s) (image 240)
+
+[2026-12-07 11:47:07.257] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 5382 soumission(s) (image 300)
+
+[2026-12-07 11:47:07.758] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 6462 soumission(s) (image 360)
+
+[2026-12-07 11:47:08.257] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 7542 soumission(s) (image 420)
+
+[2026-12-07 11:47:08.756] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 8622 soumission(s) (image 480)
+
+[2026-12-07 11:47:09.257] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 9702 soumission(s) (image 540)
+
+[2026-12-07 11:47:09.756] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 10782 soumission(s) (image 600)
+
+[2026-12-07 11:47:10.257] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 11862 soumission(s) (image 660)
+
+[2026-12-07 11:47:10.756] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 12942 soumission(s) (image 720)
+
+[2026-12-07 11:47:11.256] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 14022 soumission(s) (image 780)
+
+[2026-12-07 11:47:11.755] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 15102 soumission(s) (image 840)
+
+[2026-12-07 11:47:12.257] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 16182 soumission(s) (image 900)
+
+[2026-12-07 11:47:12.755] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 17262 soumission(s) (image 960)
+
+[2026-12-07 11:47:13.255] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 18342 soumission(s) (image 1020)
+
+[2026-12-07 11:47:13.755] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 19422 soumission(s) (image 1080)
+
+[2026-12-07 11:47:14.255] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 20502 soumission(s) (image 1140)
+
+[2026-12-07 11:47:14.753] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 21582 soumission(s) (image 1200)
+
+[2026-12-07 11:47:15.254] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 22662 soumission(s) (image 1260)
+
+[2026-12-07 11:47:15.754] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 23742 soumission(s) (image 1320)
+
+[2026-12-07 11:47:16.253] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 24822 soumission(s) (image 1380)
+
+[2026-12-07 11:47:16.753] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 25902 soumission(s) (image 1440)
+
+[2026-12-07 11:47:16.770] [INF] [default] [main.cpp:192 in EcrireRapport] -> [ChambreVR] RAPPORT D'IMAGE
+machine=SUNSET config=Debug systeme="NKXR Simulator" oeil=640x714 hz_affichage=72 images=600
+PERIODE ms : moyenne 16.688  mediane 16.651  p95 17.697  max 33.547
+TRAVAIL ms : moyenne 15.803  mediane 15.818  p95 16.741  max 32.867
+budget a 72 Hz = 13.889 ms ; a 90 Hz = 11.111 ms
+
+[2026-12-07 11:47:17.253] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 26982 soumission(s) (image 1500)
+
+[2026-12-07 11:47:17.753] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 28062 soumission(s) (image 1560)
+
+[2026-12-07 11:47:18.252] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 29142 soumission(s) (image 1620)
+
+[2026-12-07 11:47:18.753] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 30222 soumission(s) (image 1680)
+
+[2026-12-07 11:47:19.253] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 31302 soumission(s) (image 1740)
+
+[2026-12-07 11:47:19.753] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 32382 soumission(s) (image 1800)
+
+[2026-12-07 11:47:20.252] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 33462 soumission(s) (image 1860)
+
+[2026-12-07 11:47:20.751] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 34542 soumission(s) (image 1920)
+
+[2026-12-07 11:47:21.251] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 35622 soumission(s) (image 1980)
+
+[2026-12-07 11:47:21.750] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 36702 soumission(s) (image 2040)
+
+[2026-12-07 11:47:22.251] [INF] [default] [NkRender3D.cpp:1672 in ResetFrame] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 37782 soumission(s) (image 2100)
+
+[2026-12-07 11:47:22.349] [INF] [default] [NkRender3D.cpp:1420 in Shutdown] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 37944 soumission(s)
+
+[2026-12-07 11:47:22.361] [INF] [default] [NkMaterialLibrary.cpp:44 in Shutdown] -> [NkMaterialLibrary] Shutdown
+
+[2026-12-07 11:47:22.371] [INF] [default] [NkRender3D.cpp:1420 in Shutdown] -> [NkRender3D] bilan etendues : 0 non renseignee(s) sur 37944 soumission(s)
+
+[2026-12-07 11:47:22.381] [INF] [default] [NkMaterialLibrary.cpp:44 in Shutdown] -> [NkMaterialLibrary] Shutdown
+
+[2026-12-07 11:47:22.392] [INF] [default] [NkMaterialLibrary.cpp:44 in Shutdown] -> [NkMaterialLibrary] Shutdown
+
+[2026-12-07 11:47:22.427] [INF] [default] [NkOpenglDevice.cpp:1080 in Shutdown] -> [NkRHI_GL] Shutdown
+
+[2026-12-07 11:47:22.564] [INF] [default] [main.cpp:456 in nkmain] -> [ChambreVR] Termine proprement.

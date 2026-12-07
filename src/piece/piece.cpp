@@ -1,0 +1,458 @@
+#include "NKPlatform/NkPlatformDetect.h"
+#include "NKWindow/NKMain.h"
+#include "NKWindow/Core/NkWindow.h"
+#include "NKWindow/Core/NkWindowConfig.h"
+#include "NKEvent/NkWindowEvent.h"
+#include "NKEvent/NkKeyboardEvent.h"
+#include "NKTime/NkChrono.h"
+#include "NKLogger/NkLog.h"
+
+#include "NKRHI/Core/NkDeviceFactory.h"
+#include "NKRenderer/NkRenderer.h"
+#include "NKRenderer/Core/NkCamera.h"
+#include "NKRenderer/Core/NkRenderGraph.h"
+#include "NKRenderer/Core/NkTextureLibrary.h"
+#include "NKRenderer/Materials/NkMaterialCollection.h"
+#include "NKRenderer/Mesh/NkMeshSystem.h"
+#include "NKRenderer/Tools/Offscreen/NkOffscreenTarget.h"
+#include "NKRenderer/Tools/Shadow/NkVirtualShadowMaps.h"
+#include "NKRenderer/Tools/Render3D/NkRender3D.h"
+#include "NKRenderer/Tools/Render2D/NkRender2D.h"
+#include "NKRenderer/Tools/Overlay/NkOverlayRenderer.h"
+
+#include "NKXR/NKXR.h"
+
+#include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
+#include <cstdlib>  // getenv
+#include <cstring>  // strcmp
+
+#ifdef DrawText
+#undef DrawText // Win32 définit DrawText en macro (collision avec l'overlay)
+#endif
+
+using namespace nkentseu;
+using namespace nkentseu::renderer;
+namespace nkxr = nkentseu::xr;
+
+// Cotes de la chambre, en metres (repere NKXR : +Y haut, l'avant regarde -Z, origine = centre du sol).
+namespace piece {
+	constexpr float kLargeur       = 3.00f;  // X : mur a mur
+	constexpr float kLongueur      = 3.10f;  // Z : du mur du fond au mur d'entree
+	constexpr float kHauteur       = 3.00f;  // Y : sol a plafond
+	constexpr float kEpaisseurMur  = 0.20f;
+	constexpr float kPorteCentreX  = 1.00f;  // centre de la porte depuis le centre de la piece
+	constexpr float kPorteLargeur  = 0.80f;
+	constexpr float kPorteHauteur  = 2.00f;
+	constexpr float kMetreHauteur  = 1.00f;  // metre virtuel pose dans la scene
+}
+
+static void ConfigureAppData(NkAppData &d) { d.appName = "ChambreVR"; }
+NK_REGISTER_ENTRY_APPDATA_UPDATER(ConfigureAppData)
+
+namespace {
+
+	// ---- Une boîte alignée sur les axes : centre + dimensions (mètres) ---------
+	// Le cube unitaire du MeshSystem a une demi-étendue de 0,5 : une échelle S
+	// donne un côté de S mètres EXACTEMENT. C'est ce qui rend les cotes justes.
+	void Boite(NkRender3D *r3d, NkMeshSystem *meshes, NkVec3f c, NkVec3f s, NkVec3f tint, bool ombre = true) {
+		NkDrawCall3D dc;
+		dc.mesh = meshes->GetCube();
+		dc.transform = NkMat4f::Translate(c) * NkMat4f::Scale(s);
+		const NkVec3f h{ s.x * 0.5f, s.y * 0.5f, s.z * 0.5f };
+		dc.aabb = { { c.x - h.x, c.y - h.y, c.z - h.z }, { c.x + h.x, c.y + h.y, c.z + h.z } };
+		dc.castShadow = ombre;
+		dc.tint = tint;
+		dc.metallic = 0.f;
+		dc.roughness = 0.9f;
+		r3d->Submit(dc);
+	}
+
+	// ---- La chambre vide, aux cotes de piece::* --------------------------------
+	void SoumettreChambre(NkRender3D *r3d, NkMeshSystem *meshes) {
+		using namespace piece;
+		const float W = kLargeur, L = kLongueur, H = kHauteur, e = kEpaisseurMur;
+		const NkVec3f mur{ 0.80f, 0.78f, 0.72f };
+
+		// Sol : dessus à y = 0, donc centre à -épaisseur/2. Plafond sans ombre (sinon le soleil ne passe pas).
+		Boite(r3d, meshes, { 0.f, -0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.45f, 0.36f, 0.28f }, false);
+		Boite(r3d, meshes, { 0.f, H + 0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.92f, 0.92f, 0.92f }, false);
+		// Mur du fond (-Z) : face INTÉRIEURE à z = -L/2. Murs gauche (-X) et droit (+X).
+		Boite(r3d, meshes, { 0.f, H * 0.5f, -L * 0.5f - e * 0.5f }, { W + 2.f * e, H, e }, mur);
+		Boite(r3d, meshes, { -W * 0.5f - e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur);
+		Boite(r3d, meshes, {  W * 0.5f + e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur);
+
+		// Mur d'entrée (+Z) avec l'ouverture de la porte : trois morceaux.
+		const float zE = L * 0.5f + e * 0.5f;
+		const float pG = kPorteCentreX - kPorteLargeur * 0.5f;
+		const float pD = kPorteCentreX + kPorteLargeur * 0.5f;
+		const float xG0 = -W * 0.5f - e, xD1 = W * 0.5f + e;
+		Boite(r3d, meshes, { (xG0 + pG) * 0.5f, H * 0.5f, zE }, { pG - xG0, H, e }, mur);  // à gauche de la porte
+		Boite(r3d, meshes, { (pD + xD1) * 0.5f, H * 0.5f, zE }, { xD1 - pD, H, e }, mur);  // à droite de la porte
+		Boite(r3d, meshes, { kPorteCentreX, (kPorteHauteur + H) * 0.5f, zE },
+			  { kPorteLargeur, H - kPorteHauteur, e }, mur);                               // linteau
+
+		// Le MÈTRE VIRTUEL : tige verticale de 1,00 m, graduée tous les 10 cm, au sol
+		// dans l'angle du fond à gauche. Montrez-la dans la capture.
+		const float mx = -W * 0.5f + 0.35f, mz = -L * 0.5f + 0.35f;
+		for (int i = 0; i < 10; ++i) {
+			const float h = kMetreHauteur / 10.f;
+			const NkVec3f t = (i % 2 == 0) ? NkVec3f{ 0.95f, 0.15f, 0.15f } : NkVec3f{ 0.95f, 0.95f, 0.95f };
+			Boite(r3d, meshes, { mx, h * (float(i) + 0.5f), mz }, { 0.06f, h, 0.06f }, t, false);
+		}
+	}
+
+	// ---- Caméra NKRenderer depuis une vue XR (FOV asymétrique consommé tel quel)
+	NkCamera3D CameraFromXrView(const nkxr::NkXrView &view, const math::NkVec3f &viewerOffset) {
+		NkCamera3DData cd;
+		cd.position = view.position + viewerOffset;
+		cd.target = cd.position + nkxr::NkXrForward(view.orientation);
+		cd.up = nkxr::NkXrUp(view.orientation);
+		cd.fovY = (view.fov.angleUp - view.fov.angleDown) * 180.f / math::NK_PI_F;
+		const float32 tanW = math::NkTan(view.fov.angleRight) - math::NkTan(view.fov.angleLeft);
+		const float32 tanH = math::NkTan(view.fov.angleUp) - math::NkTan(view.fov.angleDown);
+		cd.aspect = (tanH > 1e-6f) ? (tanW / tanH) : 1.f;
+		cd.nearPlane = 0.05f;
+		cd.farPlane = 200.f;
+		cd.useFovAsym = true;
+		cd.fovLeft = view.fov.angleLeft;
+		cd.fovRight = view.fov.angleRight;
+		cd.fovUp = view.fov.angleUp;
+		cd.fovDown = view.fov.angleDown;
+		return NkCamera3D(cd);
+	}
+
+	// ---- Choix du backend graphique par une variable d'environnement ------------
+	// VR_BACKEND = opengl (defaut) | vulkan | dx12 | dx11 | auto
+	// (vulkan : absent des kits actuels, NK_RHI_VK_ENABLED non defini ; dx11/dx12 : le shader PBR depasse 16 echantillonneurs)
+	const char *NomApiVoulue() {
+		const char *v = getenv("VR_BACKEND");
+		return (v && *v) ? v : "opengl";
+	}
+	NkGraphicsApi ApiVoulue() {
+		const char *v = NomApiVoulue();
+		char n[16] = { 0 };
+		for (int i = 0; i < 15 && v[i]; ++i) n[i] = (char)((v[i] >= 'A' && v[i] <= 'Z') ? v[i] + 32 : v[i]);
+		if (!strcmp(n, "vulkan") || !strcmp(n, "vk")) return NkGraphicsApi::NK_GFX_API_VULKAN;
+		if (!strcmp(n, "opengl") || !strcmp(n, "gl")) return NkGraphicsApi::NK_GFX_API_OPENGL;
+		if (!strcmp(n, "dx12")   || !strcmp(n, "d3d12")) return NkGraphicsApi::NK_GFX_API_DX12;
+		if (!strcmp(n, "dx11")   || !strcmp(n, "d3d11")) return NkGraphicsApi::NK_GFX_API_DX11;
+		return NkGraphicsApi::NK_GFX_API_NONE; // "auto" ou inconnu : detection automatique
+	}
+
+	// ---- Mesure du temps d'image ------------------------------------------------
+	// Deux grandeurs, à ne PAS confondre :
+	//   PERIODE = d'un début de frame au suivant (inclut l'attente WaitFrame : la
+	//             cadence que voit l'utilisateur) ;
+	//   TRAVAIL = BeginFrame -> EndFrame, SANS l'attente (ce que COÛTE votre code).
+	constexpr int kEchauffement = 120; // images ignorées (chargement, caches)
+	constexpr int kEchantillons = 600; // images mesurées
+	double gPeriode[kEchantillons];
+	double gTravail[kEchantillons];
+	int gN = 0;
+
+	uint64 MaintenantNs() { return uint64(NkChrono::Now().nanoseconds); }
+
+	void Trier(double *v, int n) { // tri par insertion : n = 600, largement assez
+		for (int i = 1; i < n; ++i) {
+			const double x = v[i];
+			int j = i - 1;
+			while (j >= 0 && v[j] > x) { v[j + 1] = v[j]; --j; }
+			v[j + 1] = x;
+		}
+	}
+	struct Stat { double moy, med, p95, max; };
+	Stat Resumer(const double *src, int n) {
+		double tmp[kEchantillons];
+		double somme = 0.0;
+		for (int i = 0; i < n; ++i) { tmp[i] = src[i]; somme += src[i]; }
+		Trier(tmp, n);
+		int i95 = (n * 95) / 100;
+		if (i95 >= n) i95 = n - 1;
+		return { somme / n, tmp[(n - 1) / 2], tmp[i95], tmp[n - 1] };
+	}
+
+	void EcrireRapport(const char *systeme, uint32 eyeW, uint32 eyeH, float32 hz) {
+		const Stat p = Resumer(gPeriode, gN), t = Resumer(gTravail, gN);
+#ifdef NDEBUG
+		const char *config = "Release";
+#else
+		const char *config = "Debug";
+#endif
+		const char *machine = getenv("COMPUTERNAME");
+		if (!machine) machine = getenv("HOSTNAME");
+		if (!machine) machine = "machine-inconnue";
+		char buf[1024];
+		snprintf(buf, sizeof(buf),
+				 "machine=%s config=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d\n"
+				 "PERIODE ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
+				 "TRAVAIL ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
+				 "budget a 72 Hz = 13.889 ms ; a 90 Hz = 11.111 ms\n",
+				 machine, config, systeme, eyeW, eyeH, hz, gN,
+				 p.moy, p.med, p.p95, p.max, t.moy, t.med, t.p95, t.max);
+		logger.Infof("[ChambreVR] RAPPORT D'IMAGE\n%s", buf);
+		if (FILE *f = fopen("mesures_image.txt", "w")) { fputs(buf, f); fclose(f); }
+	}
+
+} // namespace
+
+int nkmain(const NkEntryState &state) {
+	(void)state;
+
+	// ── 1) Fenêtre (non redimensionnable : S1 n'a pas besoin du cas) ─────────────
+	NkWindowConfig winCfg;
+	winCfg.title = "Chambre VR";
+	winCfg.width = 1280;
+	winCfg.height = 720;
+	winCfg.centered = true;
+	winCfg.resizable = false;
+	NkWindow window(winCfg);
+	if (!window.IsValid()) { logger.Error("[ChambreVR] Création fenêtre KO"); return 1; }
+
+	// ── 2) Session XR (simulateur) D'ABORD, device ENSUITE ───────────────────────
+	nkxr::NkXrSessionDesc xrDesc;
+	xrDesc.window = &window;
+	xrDesc.backend = nkxr::NkXrBackendType::NK_XR_BACKEND_SIMULATOR; // S1 : sans casque
+	xrDesc.ipdMeters = 0.063f;                 // valeur de départ ; réglable en direct plus bas
+	xrDesc.simulator.eyeHeightMeters = 1.60f;  // hauteur des yeux au départ (à adapter)
+	nkxr::NkXrApplyEnvOverrides(xrDesc);       // NK_XR_SIM_* : réglages de développement
+	nkxr::NkXrSession *xrSession = nkxr::NkXrSession::Create(xrDesc);
+	if (!xrSession) { logger.Error("[ChambreVR] Session XR KO"); return 4; }
+
+	NkDeviceInitInfo devInfo{};
+	devInfo.surface = window.GetSurfaceDesc();
+	devInfo.width = (uint32)window.GetSize().width;
+	devInfo.height = (uint32)window.GetSize().height;
+
+	// Backend graphique choisi PAR UNE DONNEE (variable VR_BACKEND = vulkan | opengl | dx12 | dx11 | auto).
+	// Defaut : OpenGL (Vulkan n'est pas compile dans les kits ; DX11/DX12 refusent le shader PBR, erreur X4510).
+	// Si le backend voulu ne demarre pas, on retombe sur la detection automatique.
+	const NkGraphicsApi voulue = ApiVoulue();
+	NkIDevice *device = nullptr;
+	if (voulue != NkGraphicsApi::NK_GFX_API_NONE) {
+		devInfo.api = voulue;
+		devInfo.context.api = voulue;
+		device = NkDeviceFactory::Create(devInfo);
+		if (device && !device->IsValid()) { device = nullptr; }
+		logger.Infof("[ChambreVR] Backend demande : %s -> %s\n", NomApiVoulue(),
+					 device ? "OK" : "echec, repli sur la detection automatique");
+	}
+	if (!device) {
+		devInfo.api = NkGraphicsApi::NK_GFX_API_NONE;
+		devInfo.context.api = NkGraphicsApi::NK_GFX_API_NONE;
+		device = NkDeviceFactory::CreateAutoDetect(devInfo);
+	}
+	if (!device || !device->IsValid()) { logger.Error("[ChambreVR] Device KO"); return 2; }
+
+	const uint32 W = devInfo.width, H = devInfo.height;
+	NkRendererConfig cfgMain = NkRendererConfig::For2D(devInfo.api, W, H);
+	cfgMain.Enable(NK_SS_OFFSCREEN);
+	NkRenderer *rMain = NkRenderer::Create(device, cfgMain);
+	if (!rMain) { logger.Error("[ChambreVR] Compositeur KO"); return 3; }
+
+	const nkxr::NkXrSystemInfo xrInfo = xrSession->GetSystemInfo();
+	const uint32 eyeW = W / 2, eyeH = H; // simulateur : une demi-fenêtre par œil
+	logger.Infof("[ChambreVR] Système : %s | oeil %ux%u | chambre %.2f x %.2f x %.2f m\n",
+				 xrInfo.systemName, eyeW, eyeH, piece::kLargeur, piece::kLongueur, piece::kHauteur);
+
+	// ── 3) Une cible + un renderer 3D par œil ────────────────────────────────────
+	NkOffscreenTarget *eyeTargets[nkxr::NK_XR_EYE_COUNT] = { nullptr, nullptr };
+	NkRenderer *rEye[nkxr::NK_XR_EYE_COUNT] = { nullptr, nullptr };
+	nkxr::NkXrSwapchain *eyeSwapchains[nkxr::NK_XR_EYE_COUNT] = { nullptr, nullptr };
+	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
+		NkOffscreenDesc od;
+		od.width = eyeW; od.height = eyeH;
+		od.hasDepth = true; od.hdr = false;
+		od.colorFmt = NkGPUFormat::NK_RGBA8_UNORM;
+		od.readable = true; od.readback = true;
+		const char *nom = (e == 0) ? "Chambre_OeilGauche" : "Chambre_OeilDroit";
+		od.name = nom;
+		eyeTargets[e] = rMain->CreateOffscreen(od);
+		if (!eyeTargets[e]) { logger.Errorf("[ChambreVR] Cible oeil %u KO\n", e); return 5; }
+
+		NkRendererConfig cfgEye = NkRendererConfig::ForGame(devInfo.api, eyeW, eyeH);
+		cfgEye.Disable(NK_SS_RENDER2D);
+		cfgEye.Disable(NK_SS_TEXT);
+		cfgEye.Disable(NK_SS_OVERLAY);
+		cfgEye.Enable(NK_SS_OFFSCREEN);
+		rEye[e] = NkRenderer::Create(device, cfgEye);
+		if (!rEye[e]) { logger.Errorf("[ChambreVR] Renderer oeil %u KO\n", e); return 6; }
+		rEye[e]->SetRenderSizeOverride(eyeW, eyeH);
+		rEye[e]->SetFinalColorTarget(rMain->GetTextures()->GetRHIHandle(eyeTargets[e]->GetColorResult()));
+		rEye[e]->SetBackgroundColor({ 0.05f, 0.06f, 0.09f, 1.f });
+		if (auto *shadow = rEye[e]->GetShadow()) { shadow->GetConfig().autoFitDirectional = true; }
+
+		nkxr::NkXrSwapchainDesc sc;
+		sc.width = eyeW; sc.height = eyeH; sc.imageCount = 1;
+		sc.eye = nkxr::NkXrEye(e); sc.name = nom;
+		eyeSwapchains[e] = xrSession->CreateSwapchain(sc);
+		eyeSwapchains[e]->SetImageNative(0, uint64(rMain->GetTextures()->GetRHIHandle(eyeTargets[e]->GetColorResult()).id));
+	}
+
+	// ── 4) Événements : Échap = sortie propre, PgUp/PgDn = écart interpupillaire ─
+	bool running = true;
+	float32 ipd = xrDesc.ipdMeters; // l'écart RÉEL appliqué aux yeux (réglable en direct)
+	NkEventSystem &events = NkEvents();
+	events.AddEventCallback<NkWindowCloseEvent>([&](NkWindowCloseEvent *) { running = false; });
+	events.AddEventCallback<NkKeyPressEvent>([&](NkKeyPressEvent *ev) {
+		const NkKey k = ev->GetKey();
+		if (k == NkKey::NK_ESCAPE) { xrSession->RequestExit(); }
+		if (k == NkKey::NK_PAGE_UP)   { ipd = math::NkClamp(ipd + 0.001f, 0.050f, 0.075f); }
+		if (k == NkKey::NK_PAGE_DOWN) { ipd = math::NkClamp(ipd - 0.001f, 0.050f, 0.075f); }
+	});
+	window.ShowMouse(false);
+	window.ClipMouseToClient(true);
+
+	// ── 5) Boucle ────────────────────────────────────────────────────────────────
+	nkxr::NkXrSpace stage(nkxr::NkXrSpaceType::NK_XR_SPACE_STAGE);
+	bool sessionRunning = false;
+	bool rapportEcrit = false;
+	uint64 frameIdx = 0, dernierDebut = 0;
+	float32 dernierTravailMs = 0.f, dernierePeriodeMs = 0.f;
+	// On démarre près de la porte, face au fond : le viewer est DÉCALÉ, le tracking reste la vérité.
+	const NkVec3f worldOffset(0.f, 0.f, piece::kLongueur * 0.5f - 0.9f);
+
+	while (running && window.IsOpen()) {
+		events.PollEvents();
+		if (!running) break;
+
+		nkxr::NkXrEvent xev;
+		while (xrSession->PollEvent(xev)) {
+			if (xev.type != nkxr::NkXrEventType::NK_XR_EVENT_STATE_CHANGED) continue;
+			switch (xev.state) {
+				case nkxr::NkXrSessionState::NK_XR_STATE_READY:    sessionRunning = xrSession->Begin(); break;
+				case nkxr::NkXrSessionState::NK_XR_STATE_STOPPING: xrSession->End(); sessionRunning = false; break;
+				case nkxr::NkXrSessionState::NK_XR_STATE_EXITING:  running = false; break;
+				default: break;
+			}
+		}
+		if (!running || !sessionRunning) { NkChrono::SleepMilliseconds(5); continue; }
+
+		const uint64 tDebut = MaintenantNs();
+		nkxr::NkXrFrameState frameState;
+		if (!xrSession->WaitFrame(frameState)) continue;
+		const uint64 tApresAttente = MaintenantNs(); // le TRAVAIL commence ici
+		xrSession->BeginFrame();
+		++frameIdx;
+
+		// Les yeux, PRÉDITS pour l'instant d'affichage.
+		nkxr::NkXrView views[nkxr::NK_XR_EYE_COUNT];
+		const bool haveViews = xrSession->LocateViews(stage, frameState.predictedDisplayTime, views);
+		if (haveViews) {
+			// Écart interpupillaire réglable : on repart du CENTRE de la tête et on
+			// écarte les deux yeux de ±ipd/2 le long de l'axe droit de la tête.
+			const NkVec3f centre = (views[0].position + views[1].position) * 0.5f;
+			const NkVec3f droite = nkxr::NkXrRight(views[0].orientation);
+			views[0].position = centre - droite * (ipd * 0.5f);
+			views[1].position = centre + droite * (ipd * 0.5f);
+
+			static bool dit = false; // une fois : ce que dit VRAIMENT chaque œil
+			if (!dit) {
+				dit = true;
+				const NkVec3f d = views[1].position - views[0].position;
+				logger.Infof("[ChambreVR] Ecart des yeux : %.1f mm | hauteur des yeux : %.3f m\n",
+							 1000.f * math::NkSqrt(d.x * d.x + d.y * d.y + d.z * d.z), centre.y);
+			}
+		}
+
+		if (frameState.shouldRender && haveViews && rMain->BeginFrame()) {
+			NkICommandBuffer *cmd = rMain->GetCmd();
+			for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
+				uint32 imageIndex = 0;
+				eyeSwapchains[e]->AcquireImage(imageIndex);
+				NkRenderer *r = rEye[e];
+				NkRender3D *r3d = r->GetRender3D();
+				r->FlushGraphRebuilds();
+				r3d->ResetFrame();
+				if (auto *mc = r->GetMaterialCollection()) mc->Upload();
+
+				NkSceneContext sctx;
+				sctx.camera = CameraFromXrView(views[e], worldOffset);
+				sctx.time = float32(frameIdx) / 72.f;
+				r3d->SetIBLStrength(0.35f);
+				NkLightDesc sun;
+				sun.type = NkLightType::NK_DIRECTIONAL;
+				sun.direction = { -0.3f, -1.f, -0.2f };
+				sun.color = { 1.f, 0.95f, 0.85f };
+				sun.intensity = 2.5f;
+				sun.castShadow = true;
+				sun.shadowStatic = false;
+				sctx.lights.PushBack(sun);
+
+				r3d->BeginScene(sctx);
+				SoumettreChambre(r3d, r->GetMeshSystem());
+				if (auto *graph = r->GetRenderGraph()) graph->Execute(cmd);
+				eyeSwapchains[e]->ReleaseImage();
+			}
+
+			// Composition côte à côte + HUD.
+			NkOverlayRenderer *overlay = rMain->GetOverlay();
+			NkRender2D *r2d = rMain->GetRender2D();
+			if (overlay && r2d) {
+				overlay->BeginOverlay(cmd, W, H);
+				// OpenGL stocke une cible hors-ecran de BAS en HAUT : sans correction, la scene s'affiche a l'envers.
+				// On echange donc les bornes de V (comme le fait NkRender2D::DrawOffscreen dans le moteur recent).
+				const bool basHaut = (device->GetApi() == NkGraphicsApi::NK_GFX_API_OPENGL);
+				const NkRectF uvOeil = basHaut ? NkRectF{ 0.f, 1.f, 1.f, -1.f } : NkRectF{ 0.f, 0.f, 1.f, 1.f };
+				r2d->DrawImage(eyeTargets[0]->GetColorResult(), { 0.f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
+				r2d->DrawImage(eyeTargets[1]->GetColorResult(), { float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
+				r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
+				char ligne[160];
+				snprintf(ligne, sizeof(ligne), "Ecart des yeux : %.1f mm (PgUp/PgDn)", ipd * 1000.f);
+				overlay->DrawText({ 12.f, 20.f }, ligne);
+				snprintf(ligne, sizeof(ligne), "Chambre %.2f x %.2f x %.2f m | metre rouge/blanc = 1,00 m",
+						 piece::kLargeur, piece::kLongueur, piece::kHauteur);
+				overlay->DrawText({ 12.f, 40.f }, ligne);
+				snprintf(ligne, sizeof(ligne), "Image : periode %.2f ms | travail %.2f ms | mesures %d/%d",
+						 dernierePeriodeMs, dernierTravailMs, gN, kEchantillons);
+				overlay->DrawText({ 12.f, 60.f }, ligne);
+				overlay->EndOverlay();
+			}
+			rMain->Present();
+			rMain->EndFrame();
+		}
+
+		// EndFrame TOUJOURS soumis : la boucle reste synchronisée.
+		nkxr::NkXrLayerProjection proj;
+		proj.space = nkxr::NkXrSpaceType::NK_XR_SPACE_STAGE;
+		for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
+			proj.views[e].pose.position = views[e].position;
+			proj.views[e].pose.orientation = views[e].orientation;
+			proj.views[e].fov = views[e].fov;
+			proj.views[e].swapchain = eyeSwapchains[e];
+			proj.views[e].imageIndex = eyeSwapchains[e]->GetLastReleasedIndex();
+		}
+		nkxr::NkXrFrameEndInfo endInfo;
+		endInfo.displayTime = frameState.predictedDisplayTime;
+		endInfo.projection = haveViews ? &proj : nullptr;
+		xrSession->EndFrame(endInfo);
+		const uint64 tFin = MaintenantNs();
+
+		// ── Mesure ───────────────────────────────────────────────────────────────
+		dernierTravailMs = float32(double(tFin - tApresAttente) * 1e-6);
+		if (dernierDebut != 0) dernierePeriodeMs = float32(double(tDebut - dernierDebut) * 1e-6);
+		dernierDebut = tDebut;
+		if (frameState.shouldRender && frameIdx > uint64(kEchauffement) && gN < kEchantillons && dernierePeriodeMs > 0.f) {
+			gPeriode[gN] = double(dernierePeriodeMs);
+			gTravail[gN] = double(dernierTravailMs);
+			++gN;
+		}
+		if (gN == kEchantillons && !rapportEcrit) {
+			rapportEcrit = true;
+			EcrireRapport(xrInfo.systemName, eyeW, eyeH, 72.f /* NK_XR_SIM_HZ par défaut */);
+		}
+	}
+
+	// ── 6) Fermeture propre, dans le sens inverse de l'ouverture ─────────────────
+	device->WaitIdle();
+	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
+		if (eyeSwapchains[e]) xrSession->DestroySwapchain(eyeSwapchains[e]);
+		NkRenderer::Destroy(rEye[e]);
+		rMain->DestroyOffscreen(eyeTargets[e]);
+	}
+	nkxr::NkXrSession::Destroy(xrSession);
+	NkRenderer::Destroy(rMain);
+	NkDeviceFactory::Destroy(device);
+	window.Close();
+	logger.Info("[ChambreVR] Termine proprement.");
+	return 0;
+}

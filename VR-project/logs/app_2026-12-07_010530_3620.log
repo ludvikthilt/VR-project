@@ -1,0 +1,229 @@
+[2026-12-07 01:05:30.534] [INF] [default] [NkXrSession.cpp:72 in Create] -> [NKXR] Session creee - systeme : NKXR Simulator
+
+[2026-12-07 01:05:30.536] [INF] [default] [NkGpuPolicy.cpp:112 in ApplyPreContext] -> [NkRHI_GpuPolicy] api=DirectX 12 pref=Default vendor=Any adapterIndex=-1
+
+[2026-12-07 01:05:30.538] [INF] [default] [NkDirectX12Device.cpp:179 in Initialize] -> [NkRHI_DX12] DRED active (auto-breadcrumbs + page-fault)
+
+[2026-12-07 01:05:33.057] [INF] [default] [NkDirectX12Device.cpp:292 in Initialize] -> [NkRHI_DX12] Initialise (1280?714, 3 frames)
+
+[2026-12-07 01:05:33.058] [INF] [default] [NkDeviceFactory.cpp:131 in CreateForApi] -> [NkDeviceFactory] Device RHI cree: DirectX 12 | caps non disponibles
+
+[2026-12-07 01:05:33.059] [INF] [default] [NkDeviceFactory.cpp:273 in CreateAutoDetect] -> [NkDeviceFactory] CreateAutoDetect: API selectionnee = DirectX 12
+
+[2026-12-07 01:05:33.069] [INF] [default] [NkRendererImpl.cpp:78 in Initialize] -> [NkRendererImpl] Initialize start (api=5)
+
+[2026-12-07 01:05:33.073] [INF] [default] [NkRendererImpl.cpp:123 in Initialize] -> [NkRendererImpl] framesInFlight config=2 -> 3 (profondeur REELLE du device : les rings doivent la suivre, sinon deux frames consecutives partagent un slot)
+
+[2026-12-07 01:05:33.090] [INF] [default] [NkRendererImpl.cpp:145 in Initialize] -> [NkRendererImpl] FPS cap = 0 (0=vsync gere le rythme, env NK_FPS_CAP)
+
+[2026-12-07 01:05:33.103] [INF] [default] [NkRendererImpl.cpp:152 in Initialize] -> [NkRendererImpl]  step 0: InitRHI
+
+[2026-12-07 01:05:33.113] [INF] [default] [NkRendererImpl.cpp:157 in Initialize] -> [NkRendererImpl]  step 1: NkResources::Init
+
+[2026-12-07 01:05:33.115] [INF] [default] [NkResources.cpp:27 in Init] -> [NkResources]   1.a CreateDefaultTextures...
+
+[2026-12-07 01:05:33.131] [INF] [default] [NkResources.cpp:122 in CreateDefaultTextures] -> [NkResources]      White1x1...
+
+[2026-12-07 01:05:33.164] [INF] [default] [NkResources.cpp:124 in CreateDefaultTextures] -> [NkResources]      Black1x1...
+
+[2026-12-07 01:05:33.186] [INF] [default] [NkResources.cpp:126 in CreateDefaultTextures] -> [NkResources]      Normal1x1...
+
+[2026-12-07 01:05:33.222] [INF] [default] [NkResources.cpp:128 in CreateDefaultTextures] -> [NkResources]      Magenta1x1...
+
+[2026-12-07 01:05:33.257] [INF] [default] [NkResources.cpp:130 in CreateDefaultTextures] -> [NkResources]      Gray1x1...
+
+[2026-12-07 01:05:33.286] [INF] [default] [NkResources.cpp:132 in CreateDefaultTextures] -> [NkResources]      defaults done
+
+[2026-12-07 01:05:33.291] [INF] [default] [NkResources.cpp:32 in Init] -> [NkResources]   1.b CreateDefaultSamplers...
+
+[2026-12-07 01:05:33.304] [INF] [default] [NkResources.cpp:37 in Init] -> [NkResources]   1.c CreateStandardLayouts...
+
+[2026-12-07 01:05:33.359] [INF] [default] [NkResources.cpp:44 in Init] -> [NkResources]   1.d Init done
+
+[2026-12-07 01:05:33.380] [INF] [default] [NkRendererImpl.cpp:163 in Initialize] -> [NkRendererImpl]  step 2: NkShaderLibrary::Init
+
+[2026-12-07 01:05:33.408] [INF] [default] [NkRendererImpl.cpp:171 in Initialize] -> [NkRendererImpl]  step 3: NkRenderGraph::ctor
+
+[2026-12-07 01:05:33.507] [INF] [default] [NkRendererImpl.cpp:175 in Initialize] -> [NkRendererImpl]  step 4: NkTextureLibrary::Init
+
+[2026-12-07 01:05:33.530] [INF] [default] [NkRendererImpl.cpp:181 in Initialize] -> [NkRendererImpl]  step 5: NkMeshSystem::Init
+
+[2026-12-07 01:05:33.886] [INF] [default] [NkRendererImpl.cpp:187 in Initialize] -> [NkRendererImpl]  step 6: NkMaterialSystem::Init
+
+[2026-12-07 01:05:34.652] [INF] [default] [NkMaterialCollection.cpp:25 in Init] -> [NkMaterialCollection] Initialized (64 slots max, 1024 bytes UBO, 4 preset slots)
+
+[2026-12-07 01:05:34.686] [INF] [default] [NkMaterialLibrary.cpp:32 in Init] -> [NkMaterialLibrary] Initialized
+
+[2026-12-07 01:05:34.916] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Render2D' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Render2D/NkSL/render2d.vert.nksl
+
+[2026-12-07 01:05:34.925] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Render2D' vsGlsl=1664 fsGlsl=9465 hlsl(vs=1664,fs=9465)
+
+[2026-12-07 01:05:35.324] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Glow2D' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Glow2D/NkSL/glow2d.vert.nksl
+
+[2026-12-07 01:05:35.328] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Glow2D' vsGlsl=1597 fsGlsl=1726 hlsl(vs=1597,fs=1726)
+
+[2026-12-07 01:05:35.389] [INF] [default] [NkRendererImpl.cpp:267 in Initialize] -> [NkRendererImpl]  step10: InitTextRenderer
+
+[2026-12-07 01:05:35.406] [INF] [default] [NkFontEmbedded.cpp:20475 in AddToAtlas] -> [NkFontEmbedded] Police 'ProggyClean' chargee : 13px
+
+[2026-12-07 01:05:35.423] [INF] [default] [NkFontAtlas.cpp:610 in Build] -> [NkFontAtlas] Build():215 glyphes rasterises, atlas 512x512, 37 points non nuls
+
+[2026-12-07 01:05:35.557] [INF] [default] [NkRendererImpl.cpp:277 in Initialize] -> [NkRendererImpl]  step12: InitOverlay
+
+[2026-12-07 01:05:35.741] [INF] [default] [NkRendererImpl.cpp:298 in Initialize] -> [NkRendererImpl]  step16: BuildDefaultRenderGraph
+
+[2026-12-07 01:05:35.845] [INF] [default] [NkRendererImpl.cpp:302 in Initialize] -> [NkRendererImpl] Initialize done
+
+[2026-12-07 01:05:36.010] [INF] [default] [main.cpp:220 in nkmain] -> [ChambreVR] Systeme : NKXR Simulator | oeil 640x714 | chambre 3.60 x 4.20 x 2.50 m
+
+[2026-12-07 01:05:36.221] [INF] [default] [NkRendererImpl.cpp:78 in Initialize] -> [NkRendererImpl] Initialize start (api=5)
+
+[2026-12-07 01:05:36.257] [INF] [default] [NkRendererImpl.cpp:123 in Initialize] -> [NkRendererImpl] framesInFlight config=2 -> 3 (profondeur REELLE du device : les rings doivent la suivre, sinon deux frames consecutives partagent un slot)
+
+[2026-12-07 01:05:36.339] [INF] [default] [NkRendererImpl.cpp:145 in Initialize] -> [NkRendererImpl] FPS cap = 0 (0=vsync gere le rythme, env NK_FPS_CAP)
+
+[2026-12-07 01:05:36.466] [INF] [default] [NkRendererImpl.cpp:152 in Initialize] -> [NkRendererImpl]  step 0: InitRHI
+
+[2026-12-07 01:05:36.919] [INF] [default] [NkRendererImpl.cpp:157 in Initialize] -> [NkRendererImpl]  step 1: NkResources::Init
+
+[2026-12-07 01:05:37.337] [INF] [default] [NkResources.cpp:27 in Init] -> [NkResources]   1.a CreateDefaultTextures...
+
+[2026-12-07 01:05:37.716] [INF] [default] [NkResources.cpp:122 in CreateDefaultTextures] -> [NkResources]      White1x1...
+
+[2026-12-07 01:05:38.115] [INF] [default] [NkResources.cpp:124 in CreateDefaultTextures] -> [NkResources]      Black1x1...
+
+[2026-12-07 01:05:38.373] [INF] [default] [NkResources.cpp:126 in CreateDefaultTextures] -> [NkResources]      Normal1x1...
+
+[2026-12-07 01:05:38.505] [INF] [default] [NkResources.cpp:128 in CreateDefaultTextures] -> [NkResources]      Magenta1x1...
+
+[2026-12-07 01:05:38.657] [INF] [default] [NkResources.cpp:130 in CreateDefaultTextures] -> [NkResources]      Gray1x1...
+
+[2026-12-07 01:05:38.705] [INF] [default] [NkResources.cpp:132 in CreateDefaultTextures] -> [NkResources]      defaults done
+
+[2026-12-07 01:05:38.707] [INF] [default] [NkResources.cpp:32 in Init] -> [NkResources]   1.b CreateDefaultSamplers...
+
+[2026-12-07 01:05:38.722] [INF] [default] [NkResources.cpp:37 in Init] -> [NkResources]   1.c CreateStandardLayouts...
+
+[2026-12-07 01:05:38.739] [INF] [default] [NkResources.cpp:44 in Init] -> [NkResources]   1.d Init done
+
+[2026-12-07 01:05:38.823] [INF] [default] [NkRendererImpl.cpp:163 in Initialize] -> [NkRendererImpl]  step 2: NkShaderLibrary::Init
+
+[2026-12-07 01:05:38.889] [INF] [default] [NkRendererImpl.cpp:171 in Initialize] -> [NkRendererImpl]  step 3: NkRenderGraph::ctor
+
+[2026-12-07 01:05:38.921] [INF] [default] [NkRendererImpl.cpp:175 in Initialize] -> [NkRendererImpl]  step 4: NkTextureLibrary::Init
+
+[2026-12-07 01:05:39.055] [INF] [default] [NkRendererImpl.cpp:181 in Initialize] -> [NkRendererImpl]  step 5: NkMeshSystem::Init
+
+[2026-12-07 01:05:39.437] [INF] [default] [NkRendererImpl.cpp:187 in Initialize] -> [NkRendererImpl]  step 6: NkMaterialSystem::Init
+
+[2026-12-07 01:05:39.439] [INF] [default] [NkMaterialCollection.cpp:25 in Init] -> [NkMaterialCollection] Initialized (64 slots max, 1024 bytes UBO, 4 preset slots)
+
+[2026-12-07 01:05:39.439] [INF] [default] [NkMaterialLibrary.cpp:32 in Init] -> [NkMaterialLibrary] Initialized
+
+[2026-12-07 01:05:39.440] [INF] [default] [NkRendererImpl.cpp:227 in Initialize] -> [NkRendererImpl]  step 7: InitShadow
+
+[2026-12-07 01:05:39.524] [INF] [default] [NkRendererImpl.cpp:232 in Initialize] -> [NkRendererImpl]  step 8: InitEnvironment
+
+[2026-12-07 01:05:40.354] [INF] [default] [NkEnvironmentSystem.cpp:175 in TryLoadIBLCache] -> [IBL] Cache charge (hit) : C:/Users/NNS/Documents/AIA_4/Semestre_01/ANI-IA_4087/Projet/VR-project/VR-project/Build/Bin/Debug-Windows/VR-project/cache/ibl/nk_ibl_29c9855a.bin
+
+[2026-12-07 01:05:40.355] [INF] [default] [NkRendererImpl.cpp:237 in Initialize] -> [NkRendererImpl]  step 9: InitRender3D
+
+[2026-12-07 01:05:45.688] [INF] [default] [NkRender3D.cpp:273 in Init] -> [NkRender3D] Tables LTC : ltc1=1 ltc2=1
+
+[2026-12-07 01:05:45.700] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'PBR' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/PBR/NkSL/pbr.vert.nksl
+
+[2026-12-07 01:05:45.705] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'PBR' vsGlsl=4024 fsGlsl=52244 hlsl(vs=4024,fs=52244)
+
+[2026-12-07 01:05:50.802] [ERR] [default] [NkDirectX12Device.cpp:1647 in CreateShader] -> [NkRHI_DX12][ERR] Shader: C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(297,18): warning X3078: 'i': loop control variable conflicts with a previous declaration in the outer scope; most recent declaration will be used
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(523,20-67): warning X3570: gradient instruction used in a loop with varying iteration, attempting to unroll the loop
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(523,20-67): warning X3570: gradient instruction used in a loop with varying iteration, attempting to unroll the loop
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(523,20-67): warning X3570: gradient instruction used in a loop with varying iteration, attempting to unroll the loop
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(523,20-67): warning X3570: gradient instruction used in a loop with varying iteration, attempting to unroll the loop
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(587,65): warning X4000: use of potentially uninitialized variable (samplelight3dcookie)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(497,74): warning X4000: use of potentially uninitialized variable (samplelight3dcubecookie)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(585,16): warning X4000: use of potentially uninitialized variable (samplelight3dcookie)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(381,16): warning X4000: use of potentially uninitialized variable (nksampledirectionalshadow)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(362,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilefaded)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(216,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilez)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(362,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilefaded)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(216,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilez)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(472,84): warning X4000: use of potentially uninitialized variable (samplelightshadowexd)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(415,16): warning X4000: use of potentially uninitialized variable (nksamplepointshadow)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(216,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilez)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(456,16): warning X4000: use of potentially uninitialized variable (nksamplespotshadow)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(362,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilefaded)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(216,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilez)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(456,16): warning X4000: use of potentially uninitialized variable (nksamplespotshadow)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(362,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilefaded)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(216,16): warning X4000: use of potentially uninitialized variable (nksampleshadowtilez)
+C:\Users\NNS\Documents\AIA_4\Semestre_01\ANI-IA_4087\Projet\VR-project\VR-project\Shader@0x0000019FF227C4C0(145,14-32): error X4510: maximum ps_5_1 sampler register index (16) exceeded
+
+
+[2026-12-07 01:05:50.803] [ERR] [default] [NkDirectX12Device.cpp:1649 in CreateShader] -> [NkRHI_DX12][ERR] Shader compile failed for stage 2 (hr=0x80004005)
+
+[2026-12-07 01:05:50.806] [ERR] [default] [NkRender3D.cpp:529 in Init] -> [NkRender3D] PBR shader handle INVALID after LoadOrCompileVF
+
+[2026-12-07 01:05:50.808] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Shadow' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Shadow/NkSL/shadow.vert.nksl
+
+[2026-12-07 01:05:50.810] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Shadow' vsGlsl=1624 fsGlsl=899 hlsl(vs=1624,fs=899)
+
+[2026-12-07 01:05:50.816] [INF] [default] [NkRender3D.cpp:642 in Init] -> [NkRender3D] Shadow pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 01:05:50.817] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowLinear' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowLinear/NkSL/shadowlinear.vert.nksl
+
+[2026-12-07 01:05:50.820] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowLinear' vsGlsl=1735 fsGlsl=1229 hlsl(vs=1735,fs=1229)
+
+[2026-12-07 01:05:50.825] [INF] [default] [NkRender3D.cpp:655 in Init] -> [NkRender3D] ShadowLinear shader compile: valid=1
+
+[2026-12-07 01:05:50.828] [INF] [default] [NkRender3D.cpp:675 in Init] -> [NkRender3D] ShadowLinear pipeline create: valid=1
+
+[2026-12-07 01:05:50.830] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowInstanced' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowInstanced/NkSL/shadowinstanced.vert.nksl
+
+[2026-12-07 01:05:50.832] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowInstanced' vsGlsl=1916 fsGlsl=899 hlsl(vs=1916,fs=899)
+
+[2026-12-07 01:05:50.834] [INF] [default] [NkRender3D.cpp:687 in Init] -> [NkRender3D] ShadowInstanced shader compile: valid=1
+
+[2026-12-07 01:05:50.839] [INF] [default] [NkRender3D.cpp:705 in Init] -> [NkRender3D] ShadowInstanced pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 01:05:50.842] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Skin' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Skin/NkSL/skin.vert.nksl
+
+[2026-12-07 01:05:50.846] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Skin' vsGlsl=4261 fsGlsl=7450 hlsl(vs=4261,fs=7450)
+
+[2026-12-07 01:05:50.851] [INF] [default] [NkRender3D.cpp:718 in Init] -> [NkRender3D] Skin shader compile: valid=1
+
+[2026-12-07 01:05:50.853] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Instanced' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Instanced/NkSL/instanced.vert.nksl
+
+[2026-12-07 01:05:50.855] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Instanced' vsGlsl=2869 fsGlsl=1473 hlsl(vs=2869,fs=1473)
+
+[2026-12-07 01:05:50.860] [INF] [default] [NkRender3D.cpp:730 in Init] -> [NkRender3D] Instanced shader compile: valid=1
+
+[2026-12-07 01:05:50.863] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'Skybox' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/Skybox/NkSL/skybox.vert.nksl
+
+[2026-12-07 01:05:50.865] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'Skybox' vsGlsl=1151 fsGlsl=20225 hlsl(vs=1151,fs=20225)
+
+[2026-12-07 01:05:50.876] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'InfiniteGrid' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/InfiniteGrid/NkSL/infinitegrid.vert.nksl
+
+[2026-12-07 01:05:50.879] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'InfiniteGrid' vsGlsl=1151 fsGlsl=6453 hlsl(vs=1151,fs=6453)
+
+[2026-12-07 01:05:50.883] [INF] [default] [NkRender3D.cpp:747 in Init] -> [NkRender3D] InfiniteGrid shader compile: valid=1
+
+[2026-12-07 01:05:50.885] [INF] [default] [NkShaderLibrary.cpp:703 in LoadOrCompileVF] -> [NkShaderLibrary] 'ShadowAlpha' -> chemin NkSL (vrai dialecte) : Resources/NKRenderer/Shaders/ShadowAlpha/NkSL/shadowalpha.vert.nksl
+
+[2026-12-07 01:05:50.888] [INF] [default] [NkShaderLibrary.cpp:546 in CompileVF] -> [CompileVF] 'ShadowAlpha' vsGlsl=1788 fsGlsl=2761 hlsl(vs=1788,fs=2761)
+
+[2026-12-07 01:05:50.896] [INF] [default] [NkRender3D.cpp:794 in Init] -> [NkRender3D] ShadowAlpha pipeline create: shader_valid=1 pipeline_valid=1
+
+[2026-12-07 01:05:50.896] [INF] [default] [NkRender3D.cpp:799 in Init] -> [NkRender3D] Init final: ringValid=1 pbrShader.valid=0 (PBR pipeline: lazy create at 1st flush)
+
+[2026-12-07 01:05:50.898] [INF] [default] [NkDirectX12Device.cpp:2048 in DestroyPipeline] -> [NkRHI_DX12] DestroyPipeline id=7045 pso=0x19ff21db390 name='Shadow_DepthOnly' (release differe fence=1)
+
+[2026-12-07 01:05:50.899] [INF] [default] [NkDirectX12Device.cpp:2048 in DestroyPipeline] -> [NkRHI_DX12] DestroyPipeline id=7047 pso=0x19fee338da0 name='Shadow_Linear' (release differe fence=1)
+
+[2026-12-07 01:05:50.899] [INF] [default] [NkDirectX12Device.cpp:2048 in DestroyPipeline] -> [NkRHI_DX12] DestroyPipeline id=7055 pso=0x19ff2336600 name='Shadow_AlphaTest' (release differe fence=1)
+
+[2026-12-07 01:05:50.899] [INF] [default] [NkDirectX12Device.cpp:2048 in DestroyPipeline] -> [NkRHI_DX12] DestroyPipeline id=7049 pso=0x19ff22c38d0 name='ShadowInstanced_DepthOnly' (release differe fence=1)
+
+[2026-12-07 01:05:50.905] [INF] [default] [NkMaterialLibrary.cpp:44 in Shutdown] -> [NkMaterialLibrary] Shutdown
+
+[2026-12-07 01:05:50.910] [ERR] [default] [main.cpp:244 in nkmain] -> [ChambreVR] Renderer oeil 0 KO
+

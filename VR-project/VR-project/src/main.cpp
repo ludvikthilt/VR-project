@@ -8,7 +8,7 @@
 #include "NKLogger/NkLog.h"
 
 #include "NKRHI/Core/NkDeviceFactory.h"
-#include "NKRenderer/NkRenderer.h"  
+#include "NKRenderer/NkRenderer.h"
 #include "NKRenderer/Core/NkCamera.h"
 #include "NKRenderer/Core/NkRenderGraph.h"
 #include "NKRenderer/Core/NkTextureLibrary.h"
@@ -22,10 +22,9 @@
 
 #include "NKXR/NKXR.h"
 
-#include "Piece.hpp"
-
 #include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
 #include <cstdlib>  // getenv
+#include <cstring>  // strcmp
 
 #ifdef DrawText
 #undef DrawText // Win32 définit DrawText en macro (collision avec l'overlay)
@@ -34,6 +33,18 @@
 using namespace nkentseu;
 using namespace nkentseu::renderer;
 namespace nkxr = nkentseu::xr;
+
+// Cotes de la chambre, en metres (repere NKXR : +Y haut, l'avant regarde -Z, origine = centre du sol).
+namespace piece {
+	constexpr float kLargeur       = 3.00f;  // X : mur a mur
+	constexpr float kLongueur      = 3.10f;  // Z : du mur du fond au mur d'entree
+	constexpr float kHauteur       = 3.00f;  // Y : sol a plafond
+	constexpr float kEpaisseurMur  = 0.20f;
+	constexpr float kPorteCentreX  = 1.00f;  // centre de la porte depuis le centre de la piece
+	constexpr float kPorteLargeur  = 0.80f;
+	constexpr float kPorteHauteur  = 2.00f;
+	constexpr float kMetreHauteur  = 1.00f;  // metre virtuel pose dans la scene
+}
 
 static void ConfigureAppData(NkAppData &d) { d.appName = "ChambreVR"; }
 NK_REGISTER_ENTRY_APPDATA_UPDATER(ConfigureAppData)
@@ -110,6 +121,24 @@ namespace {
 		return NkCamera3D(cd);
 	}
 
+	// ---- Choix du backend graphique par une variable d'environnement ------------
+	// VR_BACKEND = opengl (defaut) | vulkan | dx12 | dx11 | auto
+	// (vulkan : absent des kits actuels, NK_RHI_VK_ENABLED non defini ; dx11/dx12 : le shader PBR depasse 16 echantillonneurs)
+	const char *NomApiVoulue() {
+		const char *v = getenv("VR_BACKEND");
+		return (v && *v) ? v : "opengl";
+	}
+	NkGraphicsApi ApiVoulue() {
+		const char *v = NomApiVoulue();
+		char n[16] = { 0 };
+		for (int i = 0; i < 15 && v[i]; ++i) n[i] = (char)((v[i] >= 'A' && v[i] <= 'Z') ? v[i] + 32 : v[i]);
+		if (!strcmp(n, "vulkan") || !strcmp(n, "vk")) return NkGraphicsApi::NK_GFX_API_VULKAN;
+		if (!strcmp(n, "opengl") || !strcmp(n, "gl")) return NkGraphicsApi::NK_GFX_API_OPENGL;
+		if (!strcmp(n, "dx12")   || !strcmp(n, "d3d12")) return NkGraphicsApi::NK_GFX_API_DX12;
+		if (!strcmp(n, "dx11")   || !strcmp(n, "d3d11")) return NkGraphicsApi::NK_GFX_API_DX11;
+		return NkGraphicsApi::NK_GFX_API_NONE; // "auto" ou inconnu : detection automatique
+	}
+
 	// ---- Mesure du temps d'image ------------------------------------------------
 	// Deux grandeurs, à ne PAS confondre :
 	//   PERIODE = d'un début de frame au suivant (inclut l'attente WaitFrame : la
@@ -171,7 +200,7 @@ int nkmain(const NkEntryState &state) {
 
 	// ── 1) Fenêtre (non redimensionnable : S1 n'a pas besoin du cas) ─────────────
 	NkWindowConfig winCfg;
-	winCfg.title = "Chambre VR — S1 (souris = tête, ZQSD, PgUp/PgDn = écart des yeux, Échap)";
+	winCfg.title = "Chambre VR";
 	winCfg.width = 1280;
 	winCfg.height = 720;
 	winCfg.centered = true;
@@ -193,8 +222,25 @@ int nkmain(const NkEntryState &state) {
 	devInfo.surface = window.GetSurfaceDesc();
 	devInfo.width = (uint32)window.GetSize().width;
 	devInfo.height = (uint32)window.GetSize().height;
-	devInfo.api = NkGraphicsApi::NK_GFX_API_NONE;
-	NkIDevice *device = NkDeviceFactory::CreateAutoDetect(devInfo);
+
+	// Backend graphique choisi PAR UNE DONNEE (variable VR_BACKEND = vulkan | opengl | dx12 | dx11 | auto).
+	// Defaut : OpenGL (Vulkan n'est pas compile dans les kits ; DX11/DX12 refusent le shader PBR, erreur X4510).
+	// Si le backend voulu ne demarre pas, on retombe sur la detection automatique.
+	const NkGraphicsApi voulue = ApiVoulue();
+	NkIDevice *device = nullptr;
+	if (voulue != NkGraphicsApi::NK_GFX_API_NONE) {
+		devInfo.api = voulue;
+		devInfo.context.api = voulue;
+		device = NkDeviceFactory::Create(devInfo);
+		if (device && !device->IsValid()) { device = nullptr; }
+		logger.Infof("[ChambreVR] Backend demande : %s -> %s\n", NomApiVoulue(),
+					 device ? "OK" : "echec, repli sur la detection automatique");
+	}
+	if (!device) {
+		devInfo.api = NkGraphicsApi::NK_GFX_API_NONE;
+		devInfo.context.api = NkGraphicsApi::NK_GFX_API_NONE;
+		device = NkDeviceFactory::CreateAutoDetect(devInfo);
+	}
 	if (!device || !device->IsValid()) { logger.Error("[ChambreVR] Device KO"); return 2; }
 
 	const uint32 W = devInfo.width, H = devInfo.height;
@@ -322,7 +368,7 @@ int nkmain(const NkEntryState &state) {
 				NkSceneContext sctx;
 				sctx.camera = CameraFromXrView(views[e], worldOffset);
 				sctx.time = float32(frameIdx) / 72.f;
-				sctx.ambientIntensity = 0.35f;
+				r3d->SetIBLStrength(0.35f);
 				NkLightDesc sun;
 				sun.type = NkLightType::NK_DIRECTIONAL;
 				sun.direction = { -0.3f, -1.f, -0.2f };
@@ -343,8 +389,12 @@ int nkmain(const NkEntryState &state) {
 			NkRender2D *r2d = rMain->GetRender2D();
 			if (overlay && r2d) {
 				overlay->BeginOverlay(cmd, W, H);
-				r2d->DrawImage(eyeTargets[0]->GetColorResult(), { 0.f, 0.f, float32(W) * 0.5f, float32(H) });
-				r2d->DrawImage(eyeTargets[1]->GetColorResult(), { float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) });
+				// OpenGL stocke une cible hors-ecran de BAS en HAUT : sans correction, la scene s'affiche a l'envers.
+				// On echange donc les bornes de V (comme le fait NkRender2D::DrawOffscreen dans le moteur recent).
+				const bool basHaut = (device->GetApi() == NkGraphicsApi::NK_GFX_API_OPENGL);
+				const NkRectF uvOeil = basHaut ? NkRectF{ 0.f, 1.f, 1.f, -1.f } : NkRectF{ 0.f, 0.f, 1.f, 1.f };
+				r2d->DrawImage(eyeTargets[0]->GetColorResult(), { 0.f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
+				r2d->DrawImage(eyeTargets[1]->GetColorResult(), { float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
 				r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
 				char ligne[160];
 				snprintf(ligne, sizeof(ligne), "Ecart des yeux : %.1f mm (PgUp/PgDn)", ipd * 1000.f);
