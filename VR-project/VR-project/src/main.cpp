@@ -40,11 +40,52 @@ namespace piece {
 	constexpr float kLongueur      = 3.10f;  // Z : du mur du fond au mur d'entree
 	constexpr float kHauteur       = 3.00f;  // Y : sol a plafond
 	constexpr float kEpaisseurMur  = 0.20f;
-	constexpr float kPorteCentreX  = 1.00f;  // centre de la porte depuis le centre de la piece
 	constexpr float kPorteLargeur  = 0.80f;
+	constexpr float kPorteCentreX  = -(kLargeur - kPorteLargeur) / 2.f; // porte COLLEE au mur de gauche : son bord touche l'angle (soit -1,10 m)
 	constexpr float kPorteHauteur  = 2.00f;
-	constexpr float kMetreHauteur  = 1.00f;  // metre virtuel pose dans la scene
+	// Fenetre au MILIEU du mur du fond (X = 0), en face du depart.
+	// Largeur : 1,50 m (donnee de l'equipe). Hauteur et allege : VALEURS NON MESUREES, a remplacer par le releve.
+	constexpr float kFenetreLargeur = 1.50f;
+	constexpr float kFenetreHauteur = 1.20f;
+	constexpr float kFenetreAllege  = 0.90f; // hauteur du bas de la fenetre au-dessus du sol
 }
+
+// Meubles : fichiers .obj de Resources/Models. Positions = centre du DESSOUS du meuble, repere de la piece (m).
+// Vu depuis le depart (on regarde le mur du fond, -Z) : gauche = -X, droite = +X.
+// 'taille' = dimensions reelles du meuble (X largeur, Y hauteur, Z profondeur) ; le modele est mis a l'echelle dessus.
+// 'couleurs' = une couleur par materiau du .obj, dans l'ordre des "usemtl" du fichier.
+struct Meuble {
+	const char *fichier;
+	float x, z;
+	float rotationY;      // degres autour de Y ; 0 = face avant vers +Z
+	float taille[3];
+	int nbParties;
+	NkVec3f couleurs[4];
+};
+
+static const Meuble kMeubles[] = {
+	// armoire : 2,00 m de long, adossee au mur de GAUCHE, collee dans l'angle du fond, facade tournee vers le lit (+X, rotation 90)
+	{ "Resources/Models/armoire.obj", -piece::kLargeur / 2 + 0.275f, -piece::kLongueur / 2 + 1.00f, 90.f,
+	  { 2.00f, 2.00f, 0.55f }, 3,
+	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
+	// lit : extremite droite, tete collee au mur de la porte (bois, matelas, drap, oreiller)
+	{ "Resources/Models/lit.obj", piece::kLargeur / 2 - 0.45f, piece::kLongueur / 2 - 0.95f, 180.f,
+	  { 0.90f, 0.95f, 1.90f }, 4,
+	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.88f, 0.88f, 0.90f }, NkVec3f{ 0.30f, 0.42f, 0.65f }, NkVec3f{ 0.96f, 0.96f, 0.98f } } },
+	// table de chevet : a cote de la tete du lit, contre le mur de la porte (bois, bois clair, poignee)
+	{ "Resources/Models/table_chevet.obj", piece::kLargeur / 2 - 1.12f, piece::kLongueur / 2 - 0.20f, 180.f,
+	  { 0.40f, 0.55f, 0.40f }, 3,
+	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
+	// chaise : contre le mur du fond (bois, tissu)
+	{ "Resources/Models/chaise.obj", 0.90f, -piece::kLongueur / 2 + 0.30f, 0.f,
+	  { 0.45f, 0.90f, 0.45f }, 2,
+	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.55f, 0.25f, 0.22f } } },
+	// tapis : entre la porte et le lit, obstacle bas sur le trajet
+	{ "Resources/Models/tapis.obj", -0.25f, 0.40f, 0.f,
+	  { 1.20f, 0.012f, 0.80f }, 1,
+	  { NkVec3f{ 0.60f, 0.18f, 0.18f } } },
+};
+static const int kNbMeubles = int(sizeof(kMeubles) / sizeof(kMeubles[0]));
 
 static void ConfigureAppData(NkAppData &d) { d.appName = "ChambreVR"; }
 NK_REGISTER_ENTRY_APPDATA_UPDATER(ConfigureAppData)
@@ -76,10 +117,24 @@ namespace {
 		// Sol : dessus à y = 0, donc centre à -épaisseur/2. Plafond sans ombre (sinon le soleil ne passe pas).
 		Boite(r3d, meshes, { 0.f, -0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.45f, 0.36f, 0.28f }, false);
 		Boite(r3d, meshes, { 0.f, H + 0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.92f, 0.92f, 0.92f }, false);
-		// Mur du fond (-Z) : face INTÉRIEURE à z = -L/2. Murs gauche (-X) et droit (+X).
-		Boite(r3d, meshes, { 0.f, H * 0.5f, -L * 0.5f - e * 0.5f }, { W + 2.f * e, H, e }, mur);
+		// Murs gauche (-X) et droit (+X) pleins.
 		Boite(r3d, meshes, { -W * 0.5f - e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur);
 		Boite(r3d, meshes, {  W * 0.5f + e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur);
+
+		// Mur du fond (-Z) avec la FENETRE au milieu (X = 0) : quatre morceaux, un cadre et une vitre.
+		const float zF = -L * 0.5f - e * 0.5f;
+		const float fl = kFenetreLargeur, fh = kFenetreHauteur, fa = kFenetreAllege;
+		const float xFg = -W * 0.5f - e, xFd = W * 0.5f + e;
+		Boite(r3d, meshes, { (xFg - fl * 0.5f) * 0.5f, H * 0.5f, zF }, { -fl * 0.5f - xFg, H, e }, mur);   // a gauche de la fenetre
+		Boite(r3d, meshes, { (xFd + fl * 0.5f) * 0.5f, H * 0.5f, zF }, { xFd - fl * 0.5f, H, e }, mur);    // a droite de la fenetre
+		Boite(r3d, meshes, { 0.f, fa * 0.5f, zF }, { fl, fa, e }, mur);                                      // sous la fenetre (allege)
+		Boite(r3d, meshes, { 0.f, (fa + fh + H) * 0.5f, zF }, { fl, H - fa - fh, e }, mur);                  // au-dessus (linteau)
+		const NkVec3f cadre{ 0.93f, 0.93f, 0.93f };
+		Boite(r3d, meshes, { 0.f, fa + 0.02f, zF }, { fl, 0.04f, 0.12f }, cadre, false);                      // cadre : bas
+		Boite(r3d, meshes, { 0.f, fa + fh - 0.02f, zF }, { fl, 0.04f, 0.12f }, cadre, false);                 // cadre : haut
+		Boite(r3d, meshes, { -fl * 0.5f + 0.02f, fa + fh * 0.5f, zF }, { 0.04f, fh, 0.12f }, cadre, false);   // cadre : gauche
+		Boite(r3d, meshes, {  fl * 0.5f - 0.02f, fa + fh * 0.5f, zF }, { 0.04f, fh, 0.12f }, cadre, false);   // cadre : droite
+		Boite(r3d, meshes, { 0.f, fa + fh * 0.5f, zF }, { fl - 0.08f, fh - 0.08f, 0.01f }, { 0.60f, 0.78f, 0.95f }, false); // vitre
 
 		// Mur d'entrée (+Z) avec l'ouverture de la porte : trois morceaux.
 		const float zE = L * 0.5f + e * 0.5f;
@@ -90,15 +145,6 @@ namespace {
 		Boite(r3d, meshes, { (pD + xD1) * 0.5f, H * 0.5f, zE }, { xD1 - pD, H, e }, mur);  // à droite de la porte
 		Boite(r3d, meshes, { kPorteCentreX, (kPorteHauteur + H) * 0.5f, zE },
 			  { kPorteLargeur, H - kPorteHauteur, e }, mur);                               // linteau
-
-		// Le MÈTRE VIRTUEL : tige verticale de 1,00 m, graduée tous les 10 cm, au sol
-		// dans l'angle du fond à gauche. Montrez-la dans la capture.
-		const float mx = -W * 0.5f + 0.35f, mz = -L * 0.5f + 0.35f;
-		for (int i = 0; i < 10; ++i) {
-			const float h = kMetreHauteur / 10.f;
-			const NkVec3f t = (i % 2 == 0) ? NkVec3f{ 0.95f, 0.15f, 0.15f } : NkVec3f{ 0.95f, 0.95f, 0.95f };
-			Boite(r3d, meshes, { mx, h * (float(i) + 0.5f), mz }, { 0.06f, h, 0.06f }, t, false);
-		}
 	}
 
 	// ---- Caméra NKRenderer depuis une vue XR (FOV asymétrique consommé tel quel)
@@ -288,6 +334,34 @@ int nkmain(const NkEntryState &state) {
 		eyeSwapchains[e]->SetImageNative(0, uint64(rMain->GetTextures()->GetRHIHandle(eyeTargets[e]->GetColorResult()).id));
 	}
 
+	// ── 3b) Les meubles : un maillage par œil, car chaque œil a son propre renderer ──
+	NkMeshHandle meubleMesh[kNbMeubles][nkxr::NK_XR_EYE_COUNT];
+	NkVec3f meubleEchelle[kNbMeubles];
+	bool meubleOk[kNbMeubles];
+	for (int i = 0; i < kNbMeubles; ++i) {
+		meubleOk[i] = false;
+		meubleEchelle[i] = NkVec3f(1.f, 1.f, 1.f);
+		for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) meubleMesh[i][e] = NkMeshHandle::Null();
+
+		FILE *test = fopen(kMeubles[i].fichier, "rb");
+		if (!test) {
+			logger.Errorf("[ChambreVR] Meuble introuvable : %s (lancez depuis le dossier VR-project)\n", kMeubles[i].fichier);
+			continue;
+		}
+		fclose(test);
+
+		for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e)
+			meubleMesh[i][e] = rEye[e]->GetMeshSystem()->Import(NkString(kMeubles[i].fichier));
+
+		// Mise à l'échelle : taille réelle voulue / taille du modèle.
+		const NkAABB b = rEye[0]->GetMeshSystem()->GetBounds(meubleMesh[i][0]);
+		const float tx = b.max.x - b.min.x, ty = b.max.y - b.min.y, tz = b.max.z - b.min.z;
+		if (tx > 1e-4f && ty > 1e-4f && tz > 1e-4f)
+			meubleEchelle[i] = NkVec3f(kMeubles[i].taille[0] / tx, kMeubles[i].taille[1] / ty, kMeubles[i].taille[2] / tz);
+		meubleOk[i] = true;
+		logger.Infof("[ChambreVR] Meuble charge : %s (modele %.2f x %.2f x %.2f m)\n", kMeubles[i].fichier, tx, ty, tz);
+	}
+
 	// ── 4) Événements : Échap = sortie propre, PgUp/PgDn = écart interpupillaire ─
 	bool running = true;
 	float32 ipd = xrDesc.ipdMeters; // l'écart RÉEL appliqué aux yeux (réglable en direct)
@@ -380,6 +454,23 @@ int nkmain(const NkEntryState &state) {
 
 				r3d->BeginScene(sctx);
 				SoumettreChambre(r3d, r->GetMeshSystem());
+				for (int i = 0; i < kNbMeubles; ++i) {
+					if (!meubleOk[i]) continue;
+					const Meuble &m = kMeubles[i];
+					const float rad = m.rotationY * 0.0174532925f;
+					const float rayon = 0.5f * math::NkSqrt(m.taille[0] * m.taille[0] + m.taille[2] * m.taille[2]);
+
+					NkDrawCall3D dc;
+					dc.mesh = meubleMesh[i][e];
+					dc.transform = NkMat4f::Translate(NkVec3f(m.x, 0.f, m.z)) * NkMat4f::RotationY(NkAngle::FromRad(rad)) * NkMat4f::Scale(meubleEchelle[i]);
+					dc.aabb = { { m.x - rayon, 0.f, m.z - rayon }, { m.x + rayon, m.taille[1], m.z + rayon } };
+					dc.roughness = 0.8f;
+					for (int p = 0; p < m.nbParties; ++p) {
+						dc.subMeshIdx = (uint32)p;       // une partie du meuble à la fois
+						dc.tint = m.couleurs[p];
+						r3d->Submit(dc);
+					}
+				}
 				if (auto *graph = r->GetRenderGraph()) graph->Execute(cmd);
 				eyeSwapchains[e]->ReleaseImage();
 			}
@@ -399,7 +490,7 @@ int nkmain(const NkEntryState &state) {
 				char ligne[160];
 				snprintf(ligne, sizeof(ligne), "Ecart des yeux : %.1f mm (PgUp/PgDn)", ipd * 1000.f);
 				overlay->DrawText({ 12.f, 20.f }, ligne);
-				snprintf(ligne, sizeof(ligne), "Chambre %.2f x %.2f x %.2f m | metre rouge/blanc = 1,00 m",
+				snprintf(ligne, sizeof(ligne), "Chambre %.2f x %.2f x %.2f m",
 						 piece::kLargeur, piece::kLongueur, piece::kHauteur);
 				overlay->DrawText({ 12.f, 40.f }, ligne);
 				snprintf(ligne, sizeof(ligne), "Image : periode %.2f ms | travail %.2f ms | mesures %d/%d",
