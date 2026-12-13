@@ -1,4 +1,4 @@
-machine=SUNSET config=Debug systeme="NKXR Simulator" oeil=640x714 hz_affichage=72 images=600
-PERIODE ms : moyenne 27.248  mediane 25.684  p95 36.113  max 152.296
-TRAVAIL ms : moyenne 26.854  mediane 25.116  p95 36.089  max 151.524
+machine=SUNSET config=Debug optimise=non systeme="NKXR Simulator" oeil=640x714 hz_affichage=72 images=600
+PERIODE ms : moyenne 18.223  mediane 17.277  p95 23.830  max 28.486
+TRAVAIL ms : moyenne 17.711  mediane 16.926  p95 23.030  max 27.804
 budget a 72 Hz = 13.889 ms ; a 90 Hz = 11.111 ms

@@ -26,6 +26,10 @@
 #include <cstdlib>  // getenv
 #include <cstring>  // strcmp
 
+#ifdef _WIN32
+extern "C" __declspec(dllimport) char *__stdcall GetCommandLineA(void); // ligne de commande = chemin de l'exe, donc la configuration
+#endif
+
 #ifdef DrawText
 #undef DrawText // Win32 définit DrawText en macro (collision avec l'overlay)
 #endif
@@ -68,20 +72,20 @@ static const Meuble kMeubles[] = {
 	{ "Resources/Models/armoire.obj", -piece::kLargeur / 2 + 0.275f, -piece::kLongueur / 2 + 1.00f, 90.f,
 	  { 2.00f, 2.00f, 0.55f }, 3,
 	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
-	// lit : extremite droite, tete collee au mur de la porte (bois, matelas, drap, oreiller)
-	{ "Resources/Models/lit.obj", piece::kLargeur / 2 - 0.45f, piece::kLongueur / 2 - 0.95f, 180.f,
-	  { 0.90f, 0.95f, 1.90f }, 4,
+	// lit : 1,50 m de large, extremite droite (contre le mur de droite), tete collee au mur de la porte (bois, matelas, drap, oreiller)
+	{ "Resources/Models/lit.obj", piece::kLargeur / 2 - 0.75f, piece::kLongueur / 2 - 0.95f, 180.f,
+	  { 1.50f, 0.95f, 1.90f }, 4,
 	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.88f, 0.88f, 0.90f }, NkVec3f{ 0.30f, 0.42f, 0.65f }, NkVec3f{ 0.96f, 0.96f, 0.98f } } },
-	// table de chevet : a cote de la tete du lit, contre le mur de la porte (bois, bois clair, poignee)
-	{ "Resources/Models/table_chevet.obj", piece::kLargeur / 2 - 1.12f, piece::kLongueur / 2 - 0.20f, 180.f,
+	// table de chevet : a gauche du lit, contre le mur de la porte (bois, bois clair, poignee)
+	{ "Resources/Models/table_chevet.obj", piece::kLargeur / 2 - 1.50f - 0.22f, piece::kLongueur / 2 - 0.20f, 180.f,
 	  { 0.40f, 0.55f, 0.40f }, 3,
 	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
 	// chaise : contre le mur du fond (bois, tissu)
 	{ "Resources/Models/chaise.obj", 0.90f, -piece::kLongueur / 2 + 0.30f, 0.f,
 	  { 0.45f, 0.90f, 0.45f }, 2,
 	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.55f, 0.25f, 0.22f } } },
-	// tapis : entre la porte et le lit, obstacle bas sur le trajet
-	{ "Resources/Models/tapis.obj", -0.25f, 0.40f, 0.f,
+	// tapis : entre l'armoire et le lit, pose dans le sens de la longueur du mur (rotation 90), obstacle bas sur le trajet
+	{ "Resources/Models/tapis.obj", -0.50f, 0.50f, 90.f,
 	  { 1.20f, 0.012f, 0.80f }, 1,
 	  { NkVec3f{ 0.60f, 0.18f, 0.18f } } },
 };
@@ -219,21 +223,28 @@ namespace {
 
 	void EcrireRapport(const char *systeme, uint32 eyeW, uint32 eyeH, float32 hz) {
 		const Stat p = Resumer(gPeriode, gN), t = Resumer(gTravail, gN);
-#ifdef NDEBUG
-		const char *config = "Release";
+		// La configuration se lit dans le chemin de l'executable (Build\\Bin\\Release-Windows\\...) : NDEBUG n'est pas defini par Jenga.
+		const char *config = "inconnue";
+#ifdef _WIN32
+		const char *ligneCmd = GetCommandLineA();
+		if (ligneCmd && strstr(ligneCmd, "Release-Windows")) config = "Release";
+		else if (ligneCmd && strstr(ligneCmd, "Debug-Windows")) config = "Debug";
+#endif
+#ifdef __OPTIMIZE__
+		const char *optimise = "oui";   // le compilateur a optimise ce programme
 #else
-		const char *config = "Debug";
+		const char *optimise = "non";   // aucune optimisation : ce n'est pas un vrai Release
 #endif
 		const char *machine = getenv("COMPUTERNAME");
 		if (!machine) machine = getenv("HOSTNAME");
 		if (!machine) machine = "machine-inconnue";
 		char buf[1024];
 		snprintf(buf, sizeof(buf),
-				 "machine=%s config=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d\n"
+				 "machine=%s config=%s optimise=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d\n"
 				 "PERIODE ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
 				 "TRAVAIL ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
 				 "budget a 72 Hz = 13.889 ms ; a 90 Hz = 11.111 ms\n",
-				 machine, config, systeme, eyeW, eyeH, hz, gN,
+				 machine, config, optimise, systeme, eyeW, eyeH, hz, gN,
 				 p.moy, p.med, p.p95, p.max, t.moy, t.med, t.p95, t.max);
 		logger.Infof("[ChambreVR] RAPPORT D'IMAGE\n%s", buf);
 		if (FILE *f = fopen("mesures_image.txt", "w")) { fputs(buf, f); fclose(f); }

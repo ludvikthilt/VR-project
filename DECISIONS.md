@@ -14,7 +14,7 @@ Format : le problème, deux options, le choix, la raison.
 - **Choix** : A. Les cotes sont dans un bloc `namespace piece` en tête de `main.cpp` ; `Piece.hpp` est supprimé.
 - **Raison** : une seule source de vérité, à comparer avec `docs/PIECE.md`, et un fichier de moins à faire chercher
   par le compilateur (il fallait déclarer le dossier `include` dans le `.jenga`).
-- **Valeur retenue pour `kPorteCentreX`** : **1,00 m**, d'après le relevé au mètre ruban du 1er décembre 2026.
+- **Valeur retenue pour `kPorteCentreX`** : **−1,10 m**. La porte est collée au mur de gauche (son bord est à −1,50 m) ; le code la calcule par `-(kLargeur - kPorteLargeur) / 2`.
 
 ---
 
@@ -68,3 +68,13 @@ Format : le problème, deux options, le choix, la raison.
 - **Raison** : pas de licence externe, fichiers légers, et les dimensions peuvent être modifiées puis les modèles
   régénérés avec le programme fourni avec eux ; le tapis de 1,2 cm sert directement d'obstacle bas pour VR-10.
   Les dimensions actuelles des modèles sont des valeurs courantes, pas encore celles des meubles de la chambre.
+
+---
+
+## D6 — S2 — Comment savoir si une mesure est en Debug ou en Release ?
+- **Décidé par** : Siméon (23P001)
+- **Problème** : `mesures_image.txt` indiquait `config=Debug` même après une exécution en Release. Le programme déduisait la configuration de la macro `NDEBUG`, que Jenga ne définit pas.
+- **Option A** : définir une macro par configuration dans le `.jenga` du projet.
+- **Option B** : lire la configuration dans le chemin de l'exécutable (`Release-Windows` / `Debug-Windows`) et noter aussi si le compilateur a optimisé (`optimise=oui` ou `non`).
+- **Choix** : A.
+- **Raison** : C'est la solution la plus simple à mettre en place.

@@ -26,6 +26,10 @@
 #include <cstdlib>  // getenv
 #include <cstring>  // strcmp
 
+#ifdef _WIN32
+extern "C" __declspec(dllimport) char *__stdcall GetCommandLineA(void); // ligne de commande = chemin de l'exe, donc la configuration
+#endif
+
 #ifdef DrawText
 #undef DrawText // Win32 définit DrawText en macro (collision avec l'overlay)
 #endif
@@ -219,21 +223,28 @@ namespace {
 
 	void EcrireRapport(const char *systeme, uint32 eyeW, uint32 eyeH, float32 hz) {
 		const Stat p = Resumer(gPeriode, gN), t = Resumer(gTravail, gN);
-#ifdef NDEBUG
-		const char *config = "Release";
+		// La configuration se lit dans le chemin de l'executable (Build\\Bin\\Release-Windows\\...) : NDEBUG n'est pas defini par Jenga.
+		const char *config = "inconnue";
+#ifdef _WIN32
+		const char *ligneCmd = GetCommandLineA();
+		if (ligneCmd && strstr(ligneCmd, "Release-Windows")) config = "Release";
+		else if (ligneCmd && strstr(ligneCmd, "Debug-Windows")) config = "Debug";
+#endif
+#ifdef __OPTIMIZE__
+		const char *optimise = "oui";   // le compilateur a optimise ce programme
 #else
-		const char *config = "Debug";
+		const char *optimise = "non";   // aucune optimisation : ce n'est pas un vrai Release
 #endif
 		const char *machine = getenv("COMPUTERNAME");
 		if (!machine) machine = getenv("HOSTNAME");
 		if (!machine) machine = "machine-inconnue";
 		char buf[1024];
 		snprintf(buf, sizeof(buf),
-				 "machine=%s config=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d\n"
+				 "machine=%s config=%s optimise=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d\n"
 				 "PERIODE ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
 				 "TRAVAIL ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
 				 "budget a 72 Hz = 13.889 ms ; a 90 Hz = 11.111 ms\n",
-				 machine, config, systeme, eyeW, eyeH, hz, gN,
+				 machine, config, optimise, systeme, eyeW, eyeH, hz, gN,
 				 p.moy, p.med, p.p95, p.max, t.moy, t.med, t.p95, t.max);
 		logger.Infof("[ChambreVR] RAPPORT D'IMAGE\n%s", buf);
 		if (FILE *f = fopen("mesures_image.txt", "w")) { fputs(buf, f); fclose(f); }

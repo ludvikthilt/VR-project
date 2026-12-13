@@ -26,13 +26,15 @@ Tolérance exigée : ±2 cm.
 | 4 | Épaisseur des murs | 0,20 | 0,20 | `kEpaisseurMur` |
 | 5 | Largeur de la porte | 0,80 | 0,80 | `kPorteLargeur` |
 | 6 | Hauteur de la porte | 2,00 | 2,00 | `kPorteHauteur` |
-| 7 | Centre de la porte depuis le centre de la pièce (X) | 1,00 | 1,00 | `kPorteCentreX` |
+| 7 | Centre de la porte depuis le centre de la pièce (X, côté gauche) | 1,10 (porte collée au mur de gauche) | 1,10 | `kPorteCentreX` |
+| 8 | Largeur de la fenêtre (mur du fond, au milieu) | 1,50 | 1,50 | `kFenetreLargeur` |
 
 La source unique de ces valeurs est le bloc `namespace piece` de `main.cpp` (décision D1).
 
 ## Ce que la scène construit
 - Volume intérieur exactement aux cotes 1 à 3 ; les murs, le sol et le plafond sont bâtis **autour** de ce volume.
-- Le mur d'entrée (+Z) est en trois morceaux autour de l'ouverture de la porte (cotes 5 à 7).
+- Le mur d'entrée (+Z) est en trois morceaux autour de l'ouverture de la porte, collée au mur de gauche.
+- Le mur du fond (−Z) est en quatre morceaux autour de la fenêtre, centrée (X = 0), avec un cadre et une vitre.
 - Départ du joueur : face au mur du fond, à 0,90 m du mur d'entrée, yeux à 1,60 m du sol.
 
 ## Le mètre virtuel
@@ -41,13 +43,15 @@ La source unique de ces valeurs est le bloc `namespace piece` de `main.cpp` (dé
 - Il sert de repère de taille dans les captures du simulateur.
 
 ## Mobilier (S2)
-Cinq modèles `.obj` ont été produits avec l'aide de Claude (voir `CREDITS.md`). Chaque modèle est en mètres, son dessous est
-à y = 0 et son centre est sur l'axe vertical
-| Meuble | Modèle | Dimensions du modèle L × H × P (m) |
-|---|---|---|
-| Lit | `lit.obj` | 0,90 × 0,95 × 1,90 |
-| Table de chevet | `table_chevet.obj` | 0,40 × 0,55 × 0,40 |
-| Armoire | `armoire.obj` | 1,00 × 2,00 × 0,55 |
-| Chaise | `chaise.obj` | 0,45 × 0,90 × 0,45 |
-| Tapis (obstacle bas) | `tapis.obj` | 1,20 × 0,80 × 0,012 |
+Cinq modèles `.obj` ont été produits avec l'aide de Claude (voir `CREDITS.md`) et sont chargés depuis `Resources/Models/`. Chaque modèle est mis à l'échelle dans le code aux dimensions du tableau.
+
+| Meuble | Dimensions L × H × P (m) | Origine de la dimension | Place dans la chambre |
+|---|---|---|---|
+| Lit | 1,50 × 0,95 × 1,90 | largeur donnée par l'équipe ; hauteur et longueur par défaut | extrémité droite, tête contre le mur de la porte |
+| Armoire | 2,00 × 2,00 × 0,55 | longueur donnée par l'équipe ; hauteur et profondeur par défaut | adossée au mur de gauche, dans l'angle du fond, façade tournée vers le lit |
+| Table de chevet | 0,40 × 0,55 × 0,40 | valeurs par défaut | à gauche du lit, contre le mur de la porte |
+| Chaise | 0,45 × 0,90 × 0,45 | valeurs par défaut | contre le mur du fond |
+| Tapis (obstacle bas) | 1,20 × 0,80 × 0,012 | valeurs par défaut | entre l'armoire et le lit |
+
+Les positions sont calculées à partir des cotes de la chambre ; elles ne résultent pas d'un relevé meuble par meuble.
 

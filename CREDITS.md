@@ -16,11 +16,11 @@ pas utilisés (compilés avec libc++, voir D2).
 ## Code
 | Fichier | Source | Ce que nous avons changé |
 |---|---|---|
-| `VR-project/src/main.cpp` | Adapté de `Applications/NKXRDemo/src/NKXRDemo/main.cpp` (dépôt Rihen-Universe/Nkentseu) ; rédigé avec l'aide de Claude (Anthropic) | Seul le chemin « simulateur » est conservé. Ajouts : la chambre aux cotes mesurées (sol, plafond, murs, porte), le mètre virtuel de 1,00 m, l'écart des yeux réglable (PgUp / PgDn), la mesure du temps d'image (période et travail, 120 images d'échauffement puis 600 mesurées), le choix du backend par `VR_BACKEND` (OpenGL par défaut), le retournement de l'image des yeux sous OpenGL |
+| `VR-project/src/main.cpp` | Adapté de `Applications/NKXRDemo/src/NKXRDemo/main.cpp` (dépôt Rihen-Universe/Nkentseu) ; rédigé avec l'aide de Claude (Anthropic) | Seul le chemin « simulateur » est conservé. Ajouts : la chambre aux cotes mesurées (sol, plafond, murs, porte collée au mur, fenêtre), les cinq meubles chargés depuis `Resources/Models` (tableau `kMeubles`), l'écart des yeux réglable (PgUp / PgDn), la mesure du temps d'image (période et travail, 120 images d'échauffement puis 600 mesurées) avec la configuration lue dans le chemin de l'exécutable, le choix du backend par `VR_BACKEND` (OpenGL par défaut), le retournement de l'image des yeux sous OpenGL |
 
 ## Modèles 3D (S2)
 | Fichier | Source | Remarque |
 |---|---|---|
-| `lit.obj`, `table_chevet.obj`, `armoire.obj`, `chaise.obj`, `tapis.obj` et leurs `.mtl` | Produits par Claude (Anthropic), à la demande de l'équipe, au moyen d'un programme Python (`generer_meubles.py`). Le choix des cinq meubles et leur intégration au projet sont faits par l'équipe | Dimensions : lit 0,90 × 0,95 × 1,90 m ; table de chevet 0,40 × 0,55 × 0,40 m ; armoire 1,00 × 2,00 × 0,55 m ; chaise 0,45 × 0,90 × 0,45 m ; tapis 1,20 × 0,80 × 0,012 m. Valeurs courantes, pas encore celles des meubles de la chambre |
+| `lit.obj`, `table_chevet.obj`, `armoire.obj`, `chaise.obj`, `tapis.obj` et leurs `.mtl` | Produits par Claude (Anthropic), à la demande de l'équipe, au moyen d'un programme Python (`generer_meubles.py`). Le choix des cinq meubles et leur intégration au projet sont faits par l'équipe | Mis à l'échelle dans le code aux dimensions de la chambre (lit 1,50 × 0,95 × 1,90 m ; armoire 2,00 × 2,00 × 0,55 m ; autres meubles : valeurs par défaut) |
 
 

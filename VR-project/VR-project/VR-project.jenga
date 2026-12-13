@@ -3,6 +3,8 @@
 
 # VR-project - Jenga Project (inclus dans le workspace via include())
 
+from sympy import symbols
+
 from Jenga import *
 
 with project("VR-project"):
@@ -13,3 +15,13 @@ with project("VR-project"):
     files(["src/**.cpp", "include/**.hpp"])
     includedirs(["src", "include"])
     usevr()
+    
+    with filter("config:Debug"):
+        defines(["_DEBUG", "DEBUG"])
+        optimize("Off")
+        symbols(True)
+
+    with filter("config:Release"):
+        defines(["NDEBUG"])
+        optimize("Speed")
+        symbols(False)

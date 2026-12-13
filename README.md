@@ -16,16 +16,24 @@ On y réaménage les meubles pour dégager le trajet du lit à la porte, puis on
   le dépôt Nkentseu dans le dossier du projet.
 
 ## Construire et lancer
+
+Le projet a été construit et lancé en **Debug** et en **Release**.
+
 Depuis le dossier `VR-project` du workspace Jenga :
 
     jenga info
     jenga build --config Debug
     jenga run
 
+Pour la configuration **Release**: 
+
+    jenga info
+    jenga build --config Release
+    jenga run
+
 Lancez toujours depuis ce dossier : NKRenderer cherche `Resources/NKRenderer/Shaders` relativement au dossier courant,
 et `mesures_image.txt` s'y écrit.
 
-Le projet a été construit et lancé en **Debug**.
 
 ### Choix du backend graphique
 Le backend se choisit par la variable d'environnement `VR_BACKEND` (`opengl`, `vulkan`, `dx12`, `dx11` ou `auto`).
