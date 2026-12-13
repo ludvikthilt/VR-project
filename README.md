@@ -1,44 +1,61 @@
-# Guide express — jalon S1 (à finir avant dimanche 6 décembre, 23 h 59, heure de Douala)
+# VR-10 — La chambre d'une personne âgée, sans chute
 
-## Ordre de travail conseillé (le temps compte : c'est demain)
-1. **Mesurer la chambre** (30–45 min) et remplir `docs/PIECE.md` + les constantes de `src/piece/Piece.h`.
-2. **Construire et lancer** (voir ci-dessous). Vérifier à l'écran que la chambre ressemble à la vraie.
-3. **Régler l'écart des yeux** (PgUp / PgDn) et prendre une capture des deux yeux avec le mètre virtuel.
-4. **Mesurer le temps d'image** en Release sur *votre* machine (programme : 600 images), noter dans `MESURES.md`.
-5. **Commit utile samedi soir** (≥ 10 lignes), poussé depuis une adresse déclarée sur la plateforme.
+## Le but (en trois lignes)
+La chambre d'une personne âgée qui vit chez elle, reproduite à ses cotes réelles dans le simulateur NKXR.
+On y réaménage les meubles pour dégager le trajet du lit à la porte, puis on vérifie ce trajet de nuit,
+à la seule lumière d'une veilleuse. Le projet s'adresse à la famille de cette personne.
 
-## Construire
-Depuis la racine de votre workspace Jenga (celui des exercices), ajoutez `include("ChambreVR/ChambreVR.jenga")` si
-besoin, puis :
+## Kit et outils
+- **Jenga 2.8.4** (version installée sur la machine de mesure, SUNSET).
+- **Kit « VR », construit par l'équipe le 6 décembre 2026 à 21 h 30** avec `jenga kit`, à partir du dépôt
+  Rihen-Universe/Nkentseu : 29 modules, dont NKXR, NKRenderer, NKRHI, NKAudio, NKNetwork, NKCanvas et NKGui.
+  Windows x86_64, compilé avec le clang de MSYS2 (voir la décision D2 dans `DECISIONS.md`).
+- Les kits fournis (R3D du 14 octobre, NKXR et NKCanvas du 7 novembre 2026) sont compilés avec libc++ et ne se lient
+  pas avec notre compilateur : nous ne les utilisons pas.
+- Le kit n'embarque pas les shaders : `Resources/NKRenderer/Shaders` et `Resources/NKRenderer/LUT` sont copiés depuis
+  le dépôt Nkentseu dans le dossier du projet.
+
+## Construire et lancer
+Depuis le dossier `VR-project` du workspace Jenga :
 
     jenga info
-    jenga build --target ChambreVR --config Release
-    jenga run   --project ChambreVR --config Release
+    jenga build --config Debug
+    jenga run
 
-Lancez depuis la racine du dépôt (le rapport `mesures_image.txt` s'y écrit).
-Si l'édition de liens échoue sur un symbole NKXR/NKRenderer/NKGLSlang : voir « Si ça ne compile pas ».
+Lancez toujours depuis ce dossier : NKRenderer cherche `Resources/NKRenderer/Shaders` relativement au dossier courant,
+et `mesures_image.txt` s'y écrit.
 
-## Commandes dans le simulateur
-Souris = tête · ZQSD/WASD = déplacement · Espace/C = monter/descendre · Maj = sprint ·
-**PgUp / PgDn = écart des yeux ±1 mm** · Échap = quitter proprement.
+Le projet a été construit et lancé en **Debug**.
 
-## Checklist de fin de S1 (ce que le formateur doit voir dans les commits)
-- [ ] `docs/PIECE.md` : ≥ 10 cotes, photos, personne servie
-- [ ] La chambre vide aux cotes (±2 cm) + le mètre virtuel visible
-- [ ] La tête et les deux yeux, IPD réglable
-- [ ] `MESURES.md` : temps d'image mesuré **par chaque membre**
-- [ ] `EQUIPE.md`, `DECISIONS.md` (1ère décision), `journal/<matricule>.md`, `CREDITS.md` (dont ce code de base)
+### Choix du backend graphique
+Le backend se choisit par la variable d'environnement `VR_BACKEND` (`opengl`, `vulkan`, `dx12`, `dx11` ou `auto`).
+Par défaut : **OpenGL**, le seul qui rende la scène avec nos kits (voir D3).
 
-## CREDITS.md — à déclarer
-Le code de `src/main.cpp` est adapté de `Applications/NKXRDemo/src/NKXRDemo/main.cpp` (dépôt
-Rihen-Universe/Nkentseu) ; il a été rédigé avec l'aide de Claude (Anthropic). Écrivez-le tel quel dans CREDITS.md :
-la règle du projet est de tout déclarer, et la note porte sur ce que vous faites vous-mêmes — comprenez chaque
-bloc, car la soutenance demande une modification en direct dans votre module.
+    $env:VR_BACKEND = "opengl"
+    jenga run
 
-## Si ça ne compile pas
-Ce code n'a pas pu être compilé ici (pas de moteur dans mon environnement) : il suit la démo NKXRDemo du dépôt.
-- Symboles NKGLSlang / NKSPIRVCross non résolus : la démo les ajoute explicitement (piège documenté dans son .jenga).
-  Vérifiez que `usenkentseukit()` les tire ; sinon demandez au formateur la ligne exacte.
-- `fopen`/`getenv` : acceptés ici pour écrire un fichier texte ; si le projet vous l'interdit, remplacez par NKFileSystem.
-- Un nom qui diffère de votre version des kits (le README du kit fixe la version) : comparez avec la démo.
-- Copiez la première erreur du compilateur (pas les suivantes) : c'est elle qui compte.
+### Commandes dans le simulateur
+| Touche | Action |
+|---|---|
+| Souris | Tourner la tête |
+| ZQSD / WASD | Se déplacer |
+| Espace / C | Monter / descendre |
+| Maj | Sprint |
+| PgUp / PgDn | Écart des yeux ±1 mm |
+| Échap | Quitter proprement |
+
+## Organisation du dépôt
+| Fichier / dossier | Contenu |
+|---|---|
+| `EQUIPE.md` | Les modules et leur responsable |
+| `DECISIONS.md` | Les décisions prises, avec leurs raisons |
+| `MESURES.md` | Chaque chiffre avec sa machine, sa méthode et sa date |
+| `CREDITS.md` | Tout ce que l'équipe n'a pas fait elle-même |
+| `journal/<matricule>.md` | Le journal de bord de chaque membre |
+| `docs/PIECE.md` | Plan coté, mètre virtuel, mobilier |
+| `VR-project/src/main.cpp` | La chambre aux cotes, la tête et les deux yeux, la mesure du temps d'image |
+| `VR-project/Resources/Models/` | Les cinq meubles `.obj` et leurs `.mtl` |
+| `generer_meubles.py` | Le programme fourni avec les modèles (écrit par Claude) : il permet de les régénérer avec d'autres dimensions |
+
+## Équipe
+Binôme : NOUHOUM NZOUPE Siméon (23P001) et TETKA Ludovic Thibaud (23P003). Détail dans `EQUIPE.md`.
