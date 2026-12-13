@@ -68,20 +68,20 @@ static const Meuble kMeubles[] = {
 	{ "Resources/Models/armoire.obj", -piece::kLargeur / 2 + 0.275f, -piece::kLongueur / 2 + 1.00f, 90.f,
 	  { 2.00f, 2.00f, 0.55f }, 3,
 	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
-	// lit : extremite droite, tete collee au mur de la porte (bois, matelas, drap, oreiller)
-	{ "Resources/Models/lit.obj", piece::kLargeur / 2 - 0.45f, piece::kLongueur / 2 - 0.95f, 180.f,
-	  { 0.90f, 0.95f, 1.90f }, 4,
+	// lit : 1,50 m de large, extremite droite (contre le mur de droite), tete collee au mur de la porte (bois, matelas, drap, oreiller)
+	{ "Resources/Models/lit.obj", piece::kLargeur / 2 - 0.75f, piece::kLongueur / 2 - 0.95f, 180.f,
+	  { 1.50f, 0.95f, 1.90f }, 4,
 	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.88f, 0.88f, 0.90f }, NkVec3f{ 0.30f, 0.42f, 0.65f }, NkVec3f{ 0.96f, 0.96f, 0.98f } } },
-	// table de chevet : a cote de la tete du lit, contre le mur de la porte (bois, bois clair, poignee)
-	{ "Resources/Models/table_chevet.obj", piece::kLargeur / 2 - 1.12f, piece::kLongueur / 2 - 0.20f, 180.f,
+	// table de chevet : a gauche du lit, contre le mur de la porte (bois, bois clair, poignee)
+	{ "Resources/Models/table_chevet.obj", piece::kLargeur / 2 - 1.50f - 0.22f, piece::kLongueur / 2 - 0.20f, 180.f,
 	  { 0.40f, 0.55f, 0.40f }, 3,
 	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
 	// chaise : contre le mur du fond (bois, tissu)
 	{ "Resources/Models/chaise.obj", 0.90f, -piece::kLongueur / 2 + 0.30f, 0.f,
 	  { 0.45f, 0.90f, 0.45f }, 2,
 	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.55f, 0.25f, 0.22f } } },
-	// tapis : entre la porte et le lit, obstacle bas sur le trajet
-	{ "Resources/Models/tapis.obj", -0.25f, 0.40f, 0.f,
+	// tapis : entre l'armoire et le lit, pose dans le sens de la longueur du mur (rotation 90), obstacle bas sur le trajet
+	{ "Resources/Models/tapis.obj", -0.50f, 0.50f, 90.f,
 	  { 1.20f, 0.012f, 0.80f }, 1,
 	  { NkVec3f{ 0.60f, 0.18f, 0.18f } } },
 };
