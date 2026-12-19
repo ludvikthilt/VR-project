@@ -1,1 +1,33 @@
+# Kit Jenga « VR » : construit sur chaque machine avec `jenga kit` (voir README), trop lourd pour le dépôt
 /VR-project/Kits/
+
+# Artefacts de build et caches Jenga
+Build/
+.jenga/
+.jenga-typings/
+*.o
+*.obj.d
+*.exe
+*.pdb
+*.ilk
+*.lib
+*.a
+*.dll
+
+# Journaux d'exécution du moteur : régénérés à chaque lancement
+/VR-project/logs/
+*.log
+
+# IDE et système
+.vscode/
+.vs/
+.idea/
+pyrightconfig.json
+compile_commands.json
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]

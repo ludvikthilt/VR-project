@@ -78,3 +78,48 @@ Format : le problème, deux options, le choix, la raison.
 - **Option B** : lire la configuration dans le chemin de l'exécutable (`Release-Windows` / `Debug-Windows`) et noter aussi si le compilateur a optimisé (`optimise=oui` ou `non`).
 - **Choix** : A.
 - **Raison** : C'est la solution la plus simple à mettre en place.
+
+---
+
+## D7 — S3 — Quel mode de déplacement ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : la famille doit pouvoir aller d'un bout à l'autre de la chambre pour vérifier le trajet du lit à la porte,
+  sans malaise. Le déplacement continu au stick fait glisser l'image alors que le corps ne bouge pas : c'est la première
+  cause de nausée en VR, et nos utilisateurs ne sont pas des joueurs.
+- **Option A** : déplacement continu (stick gauche, comme ZQSD dans le simulateur).
+- **Option B** : téléportation : on vise un point du sol avec la main droite, un appui sur la gâchette (clic gauche dans
+  le simulateur) y amène la tête, sans mouvement intermédiaire.
+- **Choix** : B. La destination est refusée hors de la pièce (marge de 25 cm aux murs) et à l'intérieur d'un meuble haut ;
+  on peut se poser sur le tapis. Le déplacement continu ZQSD reste celui du simulateur, pour le développement.
+- **Raison** : pas de mouvement visuel sans mouvement du corps, donc pas de nausée ; et une destination toujours valide :
+  on ne se retrouve jamais dans un mur ni dans le lit. La téléportation déplace le décalage du viewer, jamais le tracking.
+
+---
+
+## D8 — S3 — Comment poser un meuble sans qu'il traverse un mur ou un autre meuble ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : un meuble porté suit la main ; sans contrôle, il passe à travers les murs ou s'enfonce dans le lit, et la
+  disposition obtenue n'existe pas dans la vraie chambre.
+- **Option A** : un moteur physique (NKPhysics) avec les maillages des meubles.
+- **Option B** : des meubles toujours posés au sol, tournés par quarts de tour ; leur emprise au sol est alors un rectangle
+  aligné sur les murs, et une place se teste par une simple comparaison de rectangles.
+- **Choix** : B. Une place est acceptée si le meuble reste dans la pièce et ne crée pas de **nouveau** chevauchement avec
+  un meuble haut. Si la place demandée est prise, le meuble glisse le long de l'obstacle sur un seul axe ; sinon il reste
+  à sa dernière place libre et devient rouge. Le tapis (obstacle bas) peut passer sous les meubles.
+- **Raison** : dans une chambre, les meubles sont posés au sol et presque toujours parallèles aux murs ; le test est exact au
+  millimètre et coûte quelques comparaisons par image. Un moteur physique ajouterait une dépendance et du réglage pour
+  un besoin que des rectangles couvrent.
+
+---
+
+## D9 — S3 — Où vit le code de l'interaction ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : tout le code est dans `main.cpp`, et au jalon 3 les deux membres y travaillent en même temps (l'interaction
+  d'un côté, le panneau et le son de l'autre) : les fusions risquent d'entrer en conflit.
+- **Option A** : ajouter l'interaction dans `main.cpp`.
+- **Option B** : un module à part, `src/interaction/Interaction.hpp/.cpp`, sans dépendance au rendu ni à NKXR (que de la
+  géométrie) ; `main.cpp` ne fait que lire les actions NKXR, appeler le module et dessiner le résultat.
+- **Choix** : B.
+- **Raison** : moins de lignes touchées dans `main.cpp`, donc moins de conflits ; et la logique (viser, prendre, poser,
+  téléporter) se teste seule, sans fenêtre ni casque. Le `.jenga` compile déjà `src/**.cpp`, rien à y ajouter.
+  Les cotes restent dans `namespace piece` de `main.cpp` (D1) : le module les reçoit en paramètres.

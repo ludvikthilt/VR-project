@@ -14,12 +14,17 @@ Classe : **ANI-IA-4087**
 | Module | Dossier | Contenu | Responsable | Jalon |
 |---|---|---|---|---|
 | Pièce | `VR-project/src/` | Cotes, murs, porte, mètre virtuel, tête et deux yeux (IPD) | TETKA Ludovic Thibaud (23P003) | S1 |
-| Interaction | `VR-project/src/` et `VR-project/Resources/Models/` | Chargement des 5 meubles `.obj`, saisir / poser / déplacer, mode de déplacement | NOUHOUM NZOUPE Siméon (23P001) | S2 |
-| Interface | `VR-project/src/` | Panneau lisible, son placé, mode nuit et veilleuse, barres d'appui | TETKA Ludovic Thibaud (23P003) | S3 |
+| Meubles | `VR-project/Resources/Models/` | Chargement des 5 meubles `.obj`, mise à l'échelle, disposition de départ | NOUHOUM NZOUPE Siméon (23P001) | S2 |
+| Interaction | `VR-project/src/interaction/` | Viser, saisir / poser / déplacer / tourner les meubles, mode de déplacement (téléportation) | TETKA Ludovic Thibaud (23P003) | S3 |
+| Interface | `VR-project/src/` | Panneau lisible, son placé, mode nuit et veilleuse, barres d'appui | NOUHOUM NZOUPE Siméon (23P001) | S3 |
 | Trajet et obstacles (propre à VR-10) | `VR-project/src/` | Trajet lit → porte tracé au sol, largeur libre la plus étroite, obstacles bas marqués | NOUHOUM NZOUPE Siméon (23P001) | S3–S4 |
 | Sauvegarde | `VR-project/src/` | La pièce s'enregistre et se recharge | TETKA Ludovic Thibaud (23P003) | S5 |
 | Mesures et performances | `MESURES.md` | Temps d'image, prédiction de pose, coût de la stéréo | Chaque membre sur sa machine | S1, S4 |
 
+Changement de répartition au jalon 3 (19 décembre 2026, d'un commun accord) : Siméon avait déjà le code du panneau
+et du son ; Ludovic prend donc l'interaction avec les meubles, et Siméon l'interface.
+
 À ce jour, le code de la pièce, de la tête, des deux yeux et de la mesure du temps d'image est dans
-`VR-project/src/main.cpp`. Il sera découpé en dossiers par module au fil des jalons.
+`VR-project/src/main.cpp`. L'interaction est le premier module sorti dans son propre dossier
+(`VR-project/src/interaction/`, décision D9) ; les autres suivront au fil des jalons.
 

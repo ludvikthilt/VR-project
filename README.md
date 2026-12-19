@@ -15,6 +15,13 @@ On y réaménage les meubles pour dégager le trajet du lit à la porte, puis on
 - Le kit n'embarque pas les shaders : `Resources/NKRenderer/Shaders` et `Resources/NKRenderer/LUT` sont copiés depuis
   le dépôt Nkentseu dans le dossier du projet.
 
+### Reconstruire le kit sur une autre machine
+Le dossier `VR-project/Kits/` n'est pas versionné (`.gitignore`). Depuis un clone du dépôt Nkentseu, avec le clang de MSYS2 :
+
+    jenga kit --target NKXR,NKRenderer,NKAudio,NKNetwork,NKCanvas,NKGui --config Debug --config Release --platform Windows --name VR --output <dépôt>/VR-project/Kits/VR --build
+
+Puis copier `Resources/NKRenderer/Shaders` et `Resources/NKRenderer/LUT` si le dossier du projet ne les a pas déjà.
+
 ## Construire et lancer
 
 Le projet a été construit et lancé en **Debug** et en **Release**.
@@ -50,7 +57,15 @@ Par défaut : **OpenGL**, le seul qui rende la scène avec nos kits (voir D3).
 | Espace / C | Monter / descendre |
 | Maj | Sprint |
 | PgUp / PgDn | Écart des yeux ±1 mm |
+| Clic droit maintenu | Saisir le meuble visé ; relâcher le pose (grip sur casque) |
+| Flèches haut / bas | Éloigner / rapprocher le meuble tenu (stick gauche) |
+| J / L | Tourner le meuble tenu d'un quart de tour (stick droit) |
+| Clic gauche, rayon sur le sol | Se téléporter au point visé (gâchette) |
+| R | Remettre les meubles à leur place de départ |
 | Échap | Quitter proprement |
+
+Le rayon bleu part de la main droite simulée (sous le regard, un peu à droite). Le meuble visé s'éclaircit, le meuble
+tenu devient vert, et rouge quand la place demandée est prise (mur ou autre meuble, décision D8).
 
 ## Organisation du dépôt
 | Fichier / dossier | Contenu |
@@ -62,6 +77,7 @@ Par défaut : **OpenGL**, le seul qui rende la scène avec nos kits (voir D3).
 | `journal/<matricule>.md` | Le journal de bord de chaque membre |
 | `docs/PIECE.md` | Plan coté, mètre virtuel, mobilier |
 | `VR-project/src/main.cpp` | La chambre aux cotes, la tête et les deux yeux, la mesure du temps d'image |
+| `VR-project/src/interaction/` | Viser, saisir, déplacer, tourner, poser les meubles ; téléportation (D7, D8, D9) |
 | `VR-project/Resources/Models/` | Les cinq meubles `.obj` et leurs `.mtl` |
 | `generer_meubles.py` | Le programme fourni avec les modèles (écrit par Claude) : il permet de les régénérer avec d'autres dimensions |
 

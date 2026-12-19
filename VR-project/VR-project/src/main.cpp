@@ -22,6 +22,8 @@
 
 #include "NKXR/NKXR.h"
 
+#include "interaction/Interaction.hpp"
+
 #include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
 #include <cstdlib>  // getenv
 #include <cstring>  // strcmp
@@ -110,6 +112,32 @@ namespace {
 		dc.metallic = 0.f;
 		dc.roughness = 0.9f;
 		r3d->Submit(dc);
+	}
+
+	// ---- Le rayon de visée : une baguette fine le long de l'axe -Z de la main ----
+	void Baguette(NkRender3D *r3d, NkMeshSystem *meshes, const nkxr::NkXrPose &main, const NkVec3f &decalage,
+				  float longueur, NkVec3f tint) {
+		const NkVec3f o = main.position + decalage;
+		const NkVec3f fin = o + nkxr::NkXrForward(main.orientation) * longueur;
+		NkDrawCall3D dc;
+		dc.mesh = meshes->GetCube();
+		dc.transform = NkMat4f::Translate((o + fin) * 0.5f) * main.orientation.ToMat4() * NkMat4f::Scale(NkVec3f(0.006f, 0.006f, longueur));
+		dc.aabb = { { math::NkMin(o.x, fin.x), math::NkMin(o.y, fin.y), math::NkMin(o.z, fin.z) },
+					{ math::NkMax(o.x, fin.x), math::NkMax(o.y, fin.y), math::NkMax(o.z, fin.z) } };
+		dc.castShadow = false;
+		dc.tint = tint;
+		dc.metallic = 0.f;
+		dc.roughness = 1.f;
+		r3d->Submit(dc);
+	}
+
+	// Nom court d'un meuble, tiré de son fichier : "Resources/Models/lit.obj" -> "lit".
+	void NomMeuble(const char *fichier, char *nom, int taille) {
+		const char *debut = strrchr(fichier, '/');
+		debut = debut ? debut + 1 : fichier;
+		int n = 0;
+		while (debut[n] && debut[n] != '.' && n < taille - 1) { nom[n] = debut[n]; ++n; }
+		nom[n] = 0;
 	}
 
 	// ---- La chambre vide, aux cotes de piece::* --------------------------------
@@ -275,6 +303,18 @@ int nkmain(const NkEntryState &state) {
 	nkxr::NkXrSession *xrSession = nkxr::NkXrSession::Create(xrDesc);
 	if (!xrSession) { logger.Error("[ChambreVR] Session XR KO"); return 4; }
 
+	// Actions d'interaction (S3) : déclarées par INTENTION, le backend les lie au matériel.
+	// Simulateur : clic droit = saisir, clic gauche = se téléporter, flèches haut/bas = rapprocher/éloigner,
+	// J/L = tourner d'un quart de tour. Casque : grip, gâchette, stick gauche, stick droit.
+	nkxr::NkXrActionSet actions;
+	const nkxr::NkXrActionHandle aSaisir = actions.CreateAction({ "saisir", nkxr::NkXrActionType::NK_XR_ACTION_BOOL, nkxr::NkXrActionUsage::NK_XR_USAGE_GRAB });
+	const nkxr::NkXrActionHandle aTeleporter = actions.CreateAction({ "teleporter", nkxr::NkXrActionType::NK_XR_ACTION_BOOL, nkxr::NkXrActionUsage::NK_XR_USAGE_SELECT });
+	const nkxr::NkXrActionHandle aViser = actions.CreateAction({ "viser", nkxr::NkXrActionType::NK_XR_ACTION_POSE, nkxr::NkXrActionUsage::NK_XR_USAGE_AIM_POSE });
+	const nkxr::NkXrActionHandle aPousser = actions.CreateAction({ "pousser", nkxr::NkXrActionType::NK_XR_ACTION_VEC2, nkxr::NkXrActionUsage::NK_XR_USAGE_MOVE });
+	const nkxr::NkXrActionHandle aTourner = actions.CreateAction({ "tourner", nkxr::NkXrActionType::NK_XR_ACTION_VEC2, nkxr::NkXrActionUsage::NK_XR_USAGE_MOVE_RIGHT });
+	const nkxr::NkXrActionHandle aVibrer = actions.CreateAction({ "vibrer", nkxr::NkXrActionType::NK_XR_ACTION_HAPTIC, nkxr::NkXrActionUsage::NK_XR_USAGE_HAPTIC });
+	if (!xrSession->AttachActionSet(actions)) logger.Error("[ChambreVR] Actions d'interaction non attachees");
+
 	NkDeviceInitInfo devInfo{};
 	devInfo.surface = window.GetSurfaceDesc();
 	devInfo.width = (uint32)window.GetSize().width;
@@ -373,7 +413,22 @@ int nkmain(const NkEntryState &state) {
 		logger.Infof("[ChambreVR] Meuble charge : %s (modele %.2f x %.2f x %.2f m)\n", kMeubles[i].fichier, tx, ty, tz);
 	}
 
-	// ── 4) Événements : Échap = sortie propre, PgUp/PgDn = écart interpupillaire ─
+	// ── 3c) Les meubles deviennent saisissables : leur place vit désormais ici, kMeubles est la place de départ ─
+	interaction::Objet objets[kNbMeubles];
+	for (int i = 0; i < kNbMeubles; ++i) {
+		const Meuble &m = kMeubles[i];
+		objets[i].x = m.x;
+		objets[i].z = m.z;
+		objets[i].quarts = (int(m.rotationY / 90.f + 0.5f) % 4 + 4) % 4;
+		objets[i].largeur = m.taille[0];
+		objets[i].hauteur = meubleOk[i] ? m.taille[1] : 0.f; // un meuble non chargé n'est pas visable
+		objets[i].profondeur = m.taille[2];
+		objets[i].bas = m.taille[1] < 0.05f;                 // le tapis
+		if (!meubleOk[i]) { objets[i].largeur = 0.f; objets[i].profondeur = 0.f; }
+	}
+	interaction::Manipulateur manip(objets, kNbMeubles, piece::kLargeur, piece::kLongueur);
+
+	// ── 4) Événements : Échap = sortie propre, PgUp/PgDn = écart interpupillaire, R = meubles à leur place de départ ─
 	bool running = true;
 	float32 ipd = xrDesc.ipdMeters; // l'écart RÉEL appliqué aux yeux (réglable en direct)
 	NkEventSystem &events = NkEvents();
@@ -383,6 +438,7 @@ int nkmain(const NkEntryState &state) {
 		if (k == NkKey::NK_ESCAPE) { xrSession->RequestExit(); }
 		if (k == NkKey::NK_PAGE_UP)   { ipd = math::NkClamp(ipd + 0.001f, 0.050f, 0.075f); }
 		if (k == NkKey::NK_PAGE_DOWN) { ipd = math::NkClamp(ipd - 0.001f, 0.050f, 0.075f); }
+		if (k == NkKey::NK_R) { manip.Reinitialiser(); }
 	});
 	window.ShowMouse(false);
 	window.ClipMouseToClient(true);
@@ -394,7 +450,11 @@ int nkmain(const NkEntryState &state) {
 	uint64 frameIdx = 0, dernierDebut = 0;
 	float32 dernierTravailMs = 0.f, dernierePeriodeMs = 0.f;
 	// On démarre près de la porte, face au fond : le viewer est DÉCALÉ, le tracking reste la vérité.
-	const NkVec3f worldOffset(0.f, 0.f, piece::kLongueur * 0.5f - 0.9f);
+	// La téléportation déplace ce décalage (jamais le tracking).
+	NkVec3f worldOffset(0.f, 0.f, piece::kLongueur * 0.5f - 0.9f);
+	nkxr::NkXrPose mainDroite;
+	bool mainOk = false;
+	float tournerAvant = 0.f;  // pour ne tourner qu'une fois par appui sur J / L
 
 	while (running && window.IsOpen()) {
 		events.PollEvents();
@@ -437,6 +497,38 @@ int nkmain(const NkEntryState &state) {
 				logger.Infof("[ChambreVR] Ecart des yeux : %.1f mm | hauteur des yeux : %.3f m\n",
 							 1000.f * math::NkSqrt(d.x * d.x + d.y * d.y + d.z * d.z), centre.y);
 			}
+
+			// ── Interaction (S3) : viser, saisir / poser, tourner, se téléporter ──
+			xrSession->SyncActions();
+			nkxr::NkXrActionStateBool sSaisir, sTeleporter;
+			nkxr::NkXrActionStateVec2 sPousser, sTourner;
+			xrSession->GetActionStateBool(aSaisir, sSaisir);
+			xrSession->GetActionStateBool(aTeleporter, sTeleporter);
+			xrSession->GetActionStateVec2(aPousser, sPousser);
+			xrSession->GetActionStateVec2(aTourner, sTourner);
+			mainOk = xrSession->LocateActionPose(aViser, stage, frameState.predictedDisplayTime, mainDroite);
+			if (mainOk) {
+				// Le rayon part de la main, dans le repère de la PIÈCE (tracking + décalage du viewer).
+				interaction::Rayon rayon{ mainDroite.position + worldOffset, nkxr::NkXrForward(mainDroite.orientation) };
+				int tourner = 0;
+				if (sTourner.current.x > 0.5f && tournerAvant <= 0.5f) tourner = -1;  // L : quart de tour à droite
+				if (sTourner.current.x < -0.5f && tournerAvant >= -0.5f) tourner = 1; // J : quart de tour à gauche
+				tournerAvant = sTourner.current.x;
+				const float dt = math::NkClamp(dernierePeriodeMs * 0.001f, 0.f, 0.1f);
+
+				const int tenuAvant = manip.Tenu();
+				manip.MettreAJour(rayon, sSaisir.current, tourner, sPousser.current.y, dt);
+				if (manip.Tenu() != tenuAvant) xrSession->ApplyHaptic(aVibrer, 0.6f, 0.05f); // prise ou pose : un petit retour
+
+				if (sTeleporter.changed && sTeleporter.current && manip.Tenu() < 0) {
+					NkVec3f dest;
+					if (manip.Teleportation(rayon, dest)) {
+						// La tête (centre des deux yeux) arrive au-dessus du point visé ; sa hauteur ne change pas.
+						worldOffset.x = dest.x - centre.x;
+						worldOffset.z = dest.z - centre.z;
+					}
+				}
+			}
 		}
 
 		if (frameState.shouldRender && haveViews && rMain->BeginFrame()) {
@@ -468,19 +560,32 @@ int nkmain(const NkEntryState &state) {
 				for (int i = 0; i < kNbMeubles; ++i) {
 					if (!meubleOk[i]) continue;
 					const Meuble &m = kMeubles[i];
-					const float rad = m.rotationY * 0.0174532925f;
+					const interaction::Objet &o = objets[i]; // la place ACTUELLE (le meuble a pu être déplacé)
+					const float rad = interaction::RotationDegres(o) * 0.0174532925f;
 					const float rayon = 0.5f * math::NkSqrt(m.taille[0] * m.taille[0] + m.taille[2] * m.taille[2]);
 
 					NkDrawCall3D dc;
 					dc.mesh = meubleMesh[i][e];
-					dc.transform = NkMat4f::Translate(NkVec3f(m.x, 0.f, m.z)) * NkMat4f::RotationY(NkAngle::FromRad(rad)) * NkMat4f::Scale(meubleEchelle[i]);
-					dc.aabb = { { m.x - rayon, 0.f, m.z - rayon }, { m.x + rayon, m.taille[1], m.z + rayon } };
+					dc.transform = NkMat4f::Translate(NkVec3f(o.x, 0.f, o.z)) * NkMat4f::RotationY(NkAngle::FromRad(rad)) * NkMat4f::Scale(meubleEchelle[i]);
+					dc.aabb = { { o.x - rayon, 0.f, o.z - rayon }, { o.x + rayon, m.taille[1], o.z + rayon } };
 					dc.roughness = 0.8f;
+					// Retour visuel : visé = éclairci, tenu = vert, place refusée = rouge.
+					NkVec3f vers(0.f, 0.f, 0.f);
+					float melange = 0.f;
+					if (i == manip.Tenu()) { vers = manip.Refuse() ? NkVec3f(0.95f, 0.15f, 0.10f) : NkVec3f(0.25f, 0.90f, 0.35f); melange = 0.45f; }
+					else if (i == manip.Vise()) { vers = NkVec3f(1.f, 1.f, 1.f); melange = 0.30f; }
 					for (int p = 0; p < m.nbParties; ++p) {
 						dc.subMeshIdx = (uint32)p;       // une partie du meuble à la fois
-						dc.tint = m.couleurs[p];
+						dc.tint = m.couleurs[p] * (1.f - melange) + vers * melange;
 						r3d->Submit(dc);
 					}
+				}
+				// Le rayon de la main et le point visé.
+				if (mainOk) {
+					const NkVec3f couleurRayon = manip.Tenu() >= 0 ? NkVec3f(0.25f, 0.90f, 0.35f) : NkVec3f(0.20f, 0.70f, 1.00f);
+					Baguette(r3d, r->GetMeshSystem(), mainDroite, worldOffset, manip.LongueurRayon(), couleurRayon);
+					if (manip.Touche())
+						Boite(r3d, r->GetMeshSystem(), manip.PointVise(), { 0.03f, 0.03f, 0.03f }, couleurRayon, false);
 				}
 				if (auto *graph = r->GetRenderGraph()) graph->Execute(cmd);
 				eyeSwapchains[e]->ReleaseImage();
@@ -507,6 +612,18 @@ int nkmain(const NkEntryState &state) {
 				snprintf(ligne, sizeof(ligne), "Image : periode %.2f ms | travail %.2f ms | mesures %d/%d",
 						 dernierePeriodeMs, dernierTravailMs, gN, kEchantillons);
 				overlay->DrawText({ 12.f, 60.f }, ligne);
+				char nom[32] = "rien";
+				if (manip.Vise() >= 0) NomMeuble(kMeubles[manip.Vise()].fichier, nom, sizeof(nom));
+				if (manip.Tenu() >= 0) {
+					const interaction::Objet &o = objets[manip.Tenu()];
+					snprintf(ligne, sizeof(ligne), "Tenu : %s en (%.2f ; %.2f) m, %.0f deg%s", nom, o.x, o.z,
+							 interaction::RotationDegres(o), manip.Refuse() ? " | place prise" : "");
+				} else {
+					snprintf(ligne, sizeof(ligne), "Vise : %s", nom);
+				}
+				overlay->DrawText({ 12.f, 80.f }, ligne);
+				overlay->DrawText({ 12.f, 100.f }, "Clic droit maintenu : saisir | Fleches haut/bas : eloigner/rapprocher | J/L : tourner");
+				overlay->DrawText({ 12.f, 120.f }, "Clic gauche au sol : se teleporter | R : meubles a leur place de depart");
 				overlay->EndOverlay();
 			}
 			rMain->Present();

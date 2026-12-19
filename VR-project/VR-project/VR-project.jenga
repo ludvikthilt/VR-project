@@ -3,8 +3,6 @@
 
 # VR-project - Jenga Project (inclus dans le workspace via include())
 
-from sympy import symbols
-
 from Jenga import *
 
 with project("VR-project"):
