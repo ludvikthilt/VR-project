@@ -57,15 +57,16 @@ Par défaut : **OpenGL**, le seul qui rende la scène avec nos kits (voir D3).
 | Espace / C | Monter / descendre |
 | Maj | Sprint |
 | PgUp / PgDn | Écart des yeux ±1 mm |
-| Clic droit maintenu | Saisir le meuble visé ; relâcher le pose (grip sur casque) |
+| Clic droit maintenu | Saisir le meuble ou l'objet visé (lampe, livre, plaid) ; relâcher le pose (grip sur casque) |
 | Flèches haut / bas | Éloigner / rapprocher le meuble tenu (stick gauche) |
 | J / L | Tourner le meuble tenu d'un quart de tour (stick droit) |
 | Clic gauche, rayon sur le sol | Se téléporter au point visé (gâchette) |
 | R | Remettre les meubles à leur place de départ |
 | Échap | Quitter proprement |
 
-Le rayon bleu part de la main droite simulée (sous le regard, un peu à droite). Le meuble visé s'éclaircit, le meuble
-tenu devient vert, et rouge quand la place demandée est prise (mur ou autre meuble, décision D8).
+Le rayon bleu part de la main droite simulée (sous le regard, un peu à droite). Le meuble visé est détouré en doré ; le
+meuble tenu devient vert, et rouge quand la place demandée est prise (mur ou autre meuble, décision D8). Un petit objet
+se pose sur le meuble ou au sol sous lui, et suit le meuble qui le porte (D13).
 
 ## Organisation du dépôt
 | Fichier / dossier | Contenu |
@@ -78,8 +79,10 @@ tenu devient vert, et rouge quand la place demandée est prise (mur ou autre meu
 | `docs/PIECE.md` | Plan coté, mètre virtuel, mobilier |
 | `VR-project/src/main.cpp` | La chambre aux cotes, la tête et les deux yeux, la mesure du temps d'image |
 | `VR-project/src/interaction/` | Viser, saisir, déplacer, tourner, poser les meubles ; téléportation (D7, D8, D9) |
+| `VR-project/src/rendu/` | Décor, couloir, jardin, aplats (D10, D15), lumières, matières texturées (D11, D14) |
+| `generer_textures.py`, `VR-project/Resources/Textures/` | Les textures de détail calculées (D14) : `python generer_textures.py` les régénère (PIL et numpy) |
 | `VR-project/Resources/Models/` | Les cinq meubles `.obj` et leurs `.mtl` |
-| `generer_meubles.py` | Le programme fourni avec les modèles (écrit par Claude) : il permet de les régénérer avec d'autres dimensions |
+| `generer_meubles.py` | Le programme qui produit les cinq meubles détaillés et les trois petits objets (écrit par Claude, D12, D13) : `python generer_meubles.py` les régénère dans `Resources/Models` |
 
 ## Équipe
 Binôme : NOUHOUM NZOUPE Siméon (23P001) et TETKA Ludovic Thibaud (23P003). Détail dans `EQUIPE.md`.

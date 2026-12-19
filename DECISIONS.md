@@ -123,3 +123,135 @@ Format : le problème, deux options, le choix, la raison.
 - **Raison** : moins de lignes touchées dans `main.cpp`, donc moins de conflits ; et la logique (viser, prendre, poser,
   téléporter) se teste seule, sans fenêtre ni casque. Le `.jenga` compile déjà `src/**.cpp`, rien à y ajouter.
   Les cotes restent dans `namespace piece` de `main.cpp` (D1) : le module les reçoit en paramètres.
+
+---
+
+## D10 — S3 — Comment rendre la chambre plus réaliste sans fichiers de textures ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : la chambre était faite de boîtes unies, éclairées par un « soleil » qui traversait le plafond ; l'image était
+  plate et délavée, avec des halos noirs d'occlusion le long des arêtes. La famille doit reconnaître la chambre.
+- **Option A** : des textures photographiques (parquet, peinture) chargées depuis des fichiers.
+- **Option B** : de la géométrie et des matériaux PBR : parquet en lames (nuances et joints décalés), plinthes, encadrement
+  et battant de porte, couloir, appui de fenêtre, vitre transparente, jardin dehors, plafonnier, interrupteur, prise ;
+  le jour entre par la fenêtre seule (le plafond porte ombre), un plafonnier à 2700 K éclaire le centre ; sur les murs,
+  un soubassement peint de 80 cm et sa cimaise, une corniche au plafond, des rideaux de lin plissés sur une tringle
+  et un tableau encadré au-dessus du lit.
+- **Choix** : B, dans un module à part, `src/rendu/` (comme D9). Les cotes de la pièce ne changent pas : le dessus du
+  parquet est à y = 0, les détails sont ajoutés à l'intérieur ou derrière les murs mesurés.
+- **Raison** : pas d'image à sourcer ni de licence, pas de chargement de texture à fiabiliser, et chaque élément reste aux
+  cotes. Réglages du rendu des yeux : bloom à partir de 1,6 à 35 % ; SSAO d'abord réglé à 20 cm et 65 %, puis
+  désactivé (D14). Le jardin vu par la fenêtre (pelouse, allée, clôture, haie, arbres, maison d'en face, collines)
+  ne porte pas ombre, pour garder la carte d'ombres serrée sur la chambre.
+- **Ce qui a résisté** : le fond du couloir recevait une tache de soleil à travers le raccord des plafonds (fuite de la
+  carte d'ombres). Corrigé par une toiture d'un seul tenant au-dessus de la chambre et du couloir, et un extérieur réduit
+  à ce qu'on voit par la fenêtre (12 × 6 m au lieu de 30 × 12 m), pour garder la carte d'ombres assez fine.
+- **Limite connue** : le coût en temps d'image du décor n'est pas encore mesuré.
+
+---
+
+## D11 — S3 — Comment donner aux meubles l'aspect de leur matière ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : les cinq meubles étaient dessinés avec une seule rugosité (0,8) pour toutes leurs parties : le bois, le
+  métal des poignées, le tissu et la literie avaient le même aspect de plastique mat, avec des couleurs saturées.
+- **Option A** : refaire les modèles `.obj` avec plus de détails et des textures.
+- **Option B** : garder les modèles (S2, D5) et donner à chaque partie une **matière** (`rendu::Matiere` : bois ciré,
+  métal, tissu, literie, laine) qui règle le drawcall PBR (rugosité, vernis, métal, diffusion), avec des couleurs de
+  matériaux réels (noyer, chêne, laiton, couette vert sauge, laine rouge) ; et poser des accessoires qui suivent le meuble
+  (plaid au pied du lit, lampe de chevet et livre sur la table de nuit).
+- **Choix** : B. Une colonne `matieres` dans `kMeubles`, dans l'ordre des parties ; les accessoires sont dans le repère du
+  modèle et reçoivent la matrice du meuble.
+- **Raison** : les modèles et leurs dimensions ne bougent pas (les cotes et l'emprise utilisée par l'interaction, D8,
+  restent justes) ; les accessoires sont dans l'emprise de leur meuble, donc ils ne changent pas les collisions.
+  La lampe de chevet prépare la veilleuse du mode nuit.
+- **Ce qui a résisté** : un vernis (clearcoat) puis une rugosité de 0,55 rendaient tout le bois gris pâle (il reflétait
+  l'ambiance blanche). Le bois est réglé à 0,75, sans vernis ; vérifié par captures.
+
+---
+
+## D12 — S3 — Refaire les modèles des meubles ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : même avec leurs matières (D11), les meubles restaient des assemblages de 6 à 9 pavés à arêtes vives :
+  pas de pieds, pas de portes, une couette en plaque ; ils ne ressemblaient pas aux meubles de la chambre.
+- **Option A** : télécharger des modèles détaillés (licences, poids, tailles à recaler — les raisons de D5 tiennent toujours).
+- **Option B** : réécrire le programme `generer_meubles.py` (cité par le README mais absent du dépôt) pour produire des
+  modèles détaillés, toujours en `.obj` + `.mtl` : chaque pièce est une boîte aux arêtes **chanfreinées** (le biseau
+  accroche la lumière), et chaque meuble a sa vraie structure (lit à tête à panneau, couette qui retombe, deux oreillers ;
+  armoire à trois portes à panneaux, corniche et socle ; chevet à pieds et deux tiroirs ; chaise à dossier à barreaux et
+  coussin ; tapis à bordure et franges).
+- **Choix** : B. Les modèles sont en mètres aux dimensions de `docs/PIECE.md`, origine au centre du dessous, façade en +Z ;
+  l'ordre des matériaux est celui des parties de `kMeubles` (le tapis passe à trois parties).
+- **Raison** : toujours cinq objets chargés depuis des fichiers, sans licence externe ; mêmes dimensions, donc mêmes
+  places, même emprise pour l'interaction (D8) ; et on régénère tout avec une commande si une cote de meuble change.
+  Coût : 1 200 à 1 700 sommets par meuble au lieu de 24 à 216.
+
+---
+
+## D13 — S3 — La lampe, le livre et le plaid : décor ou objets ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : la lampe de chevet, le livre et le plaid étaient dessinés « avec » leur meuble : on ne pouvait ni les
+  viser ni les déplacer. Or une famille qui réaménage la chambre déplace aussi ces objets (la lampe de chevet est celle
+  que la personne allume la nuit). Et le meuble visé, éclairci de 15 %, ne se distinguait presque plus.
+- **Option A** : les laisser attachés au meuble.
+- **Option B** : en faire des **petits objets** saisissables, chargés depuis leurs propres `.obj` (`lampe_chevet`, `livre`,
+  `plaid`) : posés au relâcher sur la surface la plus haute sous eux (plateau du chevet, couette, assise, tapis, dessus de
+  l'armoire) ou au sol ; sans collision avec les meubles ; et quand on déplace ou tourne le meuble qui les porte, ils le
+  suivent. La sélection passe par le **contour** du moteur (`SetSelectionOutline` / `SubmitSelection`), doré.
+- **Choix** : B. `Objet` reçoit `y`, `dessus`, `petit` et `support` ; `kMeubles` reçoit `dessus` et `petit`.
+- **Raison** : le comportement d'une vraie chambre, sans moteur physique ; un contour se voit sur n'importe quelle
+  couleur de meuble, alors qu'une teinte délave la matière. Vérifié par un test hors moteur (la lampe monte sur le
+  plateau, suit le chevet déplacé et tourné, se pose au sol, revient avec R).
+
+---
+
+## D14 — S3 — Textures, murs et parquet : ce qui a été gardé
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : meubles et murs lisses et unis (« pas de relief, pas de texture »), objets pâles, murs « morts », et des
+  taches sombres granuleuses dues à l'occlusion ambiante écran (SSAO).
+- **Option A** : des textures photographiques téléchargées (licences, poids, téléchargement).
+- **Option B** : des textures de **détail** calculées par `generer_textures.py` (grain en niveaux de gris, carte de
+  normales, carte ORM), un matériau PBR par matière et par œil (`rendu/Materiaux`), la couleur restant la teinte.
+- **Choix** : B, ajusté après essai :
+  - un premier parquet texturé en un seul maillage a été **abandonné** : le parquet en lames séparées, chacune sa nuance,
+    sans texture, était plus beau ;
+  - un grain de bois marqué faisait « imprimé » sur tous les meubles : il est devenu très discret (fibres fines) ;
+  - les murs ont un **papier peint** crème chaud à rayures ton sur ton (mates et satinées) et un petit motif, au-dessus
+    d'un soubassement vert sauge ;
+  - l'ambiance blanche (IBL) passe de 0,30 à 0,20 : les objets ne sont plus délavés ;
+  - SSAO désactivé (les taches granuleuses).
+- **Raison** : pas de licence ni de téléchargement ; ces choix ont été faits image par image avec Ludovic.
+- **Ce qui a résisté** : le shader multiplie la rugosité du drawcall par le canal G de l'ORM ; à 0,65 le bois finissait
+  vers 0,55 et redevenait gris (comme en D11) : la rugosité du bois est à 0,95 (~0,8 effectif). Le chargeur `.obj` du
+  moteur ignore les matériaux du `.mtl`, d'où le passage par `dc.material`.
+
+---
+
+## D15 — S3 — Derrière la porte et par la fenêtre : des aplats ; couleurs et ombres
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : après essai, la chambre restait un peu délavée ; dehors, des zones blanches (le ciel nu au-delà de la
+  pelouse) ; derrière la porte, un couloir sans rien ; et le battant ouvert à 90° barrait le couloir.
+- **Option A** : modéliser l'appartement et la ville (une première version avait un séjour meublé, une rue et deux rangs
+  d'immeubles en 3D). **Rejetée par Ludovic** : on sort du sujet, et une ville juste derrière le jardin n'a pas de sens.
+- **Option B** : des **aplats** — des surfaces plates qu'on n'explore pas : sur le mur d'en face du couloir, deux portes
+  peintes à plat (2 mm, sans relief ni poignée) ; le couloir fermé à ses deux bouts, éclairé par son plafonnier ; à
+  l'horizon, à 40 m, une seule bande plate de silhouettes de toits voilées par la distance. Le jardin et la maison voisine
+  restent. Le battant de la chambre est rabattu à fond contre le mur.
+- **Choix** : B ; et pour les couleurs et les ombres : étalonnage (contraste 1,12, saturation 1,18) après l'ACES, ciel plus
+  bleu, carte d'ombres du soleil limitée à 20 m au lieu de 200 (ombres nettes dans la chambre).
+- **Raison** : le sujet est la chambre et le trajet du lit à la porte ; ce qui est au-delà ne doit que fermer la vue, sans
+  attirer l'attention ni prétendre représenter l'appartement réel, dont on n'a pas le plan.
+
+
+---
+
+## D16 — S3 — Regagner du temps d'image après le décor
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : avec le décor, les textures et les meubles détaillés, le temps d'image est passé de 20,4 à 38,5 ms
+  (médiane, Release, THILT), loin du budget de 13,9 ms à 72 Hz.
+- **Option A** : retirer du décor.
+- **Option B** : mesurer d'abord ce qui coûte (en retirant un bloc à la fois), puis ne toucher qu'à cela.
+- **Choix** : B. La mesure montre que les ombres coûtent ~16 ms et le décor 1 à 2 ms par bloc. D'où : ombres PCF au lieu
+  de PCSS, une seule cascade sur 20 m, et plus d'ombre projetée par ce qui est plat contre le sol ou les murs (lames de
+  parquet, plinthes, boiseries, soubassement, corniche). Le cache d'ombre a été essayé et retiré (aucun gain).
+- **Raison** : −11 ms sans rien enlever de ce qu'on voit, les ombres utiles (meubles, murs, fenêtre) restent. Le reste de
+  l'écart au budget tient à l'architecture (un renderer complet par œil, 15,8 ms à vide) : c'est une décision d'équipe,
+  à prendre avec Siméon (S1).

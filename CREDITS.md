@@ -21,9 +21,13 @@ pas utilisés (compilés avec libc++, voir D2).
 
 
 
+| `generer_textures.py` et `VR-project/Resources/Textures/*.png` | Programme écrit par Claude (Anthropic) à la demande de l'équipe ; les images sont CALCULÉES (bruit filtré, sinus), aucune image externe | Textures de détail : bois, tissu, coton, laine, plâtre, métal, papier peint (D14), façade de l'aplat d'horizon (D15) |
+| `VR-project/src/rendu/Materiaux.hpp`, `Materiaux.cpp` | Écrits pour le projet avec l'aide de Claude (Anthropic), à la demande de Ludovic (23P003) ; l'usage de `NkMaterial` suit `Applications/Sandbox/src/Demo/Demo4_Materials.cpp` du dépôt Nkentseu | Un matériau PBR texturé par matière et par œil (D14) |
+| `VR-project/src/rendu/Decor.hpp`, `Decor.cpp` | Écrits pour le projet avec l'aide de Claude (Anthropic), à la demande de Ludovic (23P003) | Module entier (S3) : parquet, plinthes, porte, couloir et ses aplats (D15), fenêtre, jardin et aplat d'horizon, plafonnier, interrupteur, prise, lumières (D10) ; matières des meubles et accessoires (plaid, lampe de chevet, livre) (D11). Dans `main.cpp` : plafond qui porte ombre, vitre transparente, ciel en couleur de fond, réglages SSAO et bloom ; colonne `matieres` et nouvelles couleurs dans `kMeubles` ; petits objets (`dessus`, `petit`), contour de sélection, murs en papier peint, SSAO désactivé (D13, D14) |
+
 ## Modèles 3D (S2)
 | Fichier | Source | Remarque |
 |---|---|---|
-| `lit.obj`, `table_chevet.obj`, `armoire.obj`, `chaise.obj`, `tapis.obj` et leurs `.mtl` | Produits par Claude (Anthropic), à la demande de l'équipe, au moyen d'un programme Python (`generer_meubles.py`). Le choix des cinq meubles et leur intégration au projet sont faits par l'équipe | Mis à l'échelle dans le code aux dimensions de la chambre (lit 1,50 × 0,95 × 1,90 m ; armoire 2,00 × 2,00 × 0,55 m ; autres meubles : valeurs par défaut) |
+| `lit.obj`, `table_chevet.obj`, `armoire.obj`, `chaise.obj`, `tapis.obj` et leurs `.mtl` | Produits par Claude (Anthropic), à la demande de l'équipe, au moyen d'un programme Python (`generer_meubles.py`). Le choix des cinq meubles et leur intégration au projet sont faits par l'équipe. Régénérés le 19 décembre 2026 avec plus de détails (D12), plus `lampe_chevet.obj`, `livre.obj` et `plaid.obj` (D13), par `generer_meubles.py`, réécrit par Claude à la demande de Ludovic (23P003) et versionné à la racine du dépôt | Mis à l'échelle dans le code aux dimensions de la chambre (lit 1,50 × 0,95 × 1,90 m ; armoire 2,00 × 2,00 × 0,55 m ; autres meubles : valeurs par défaut) |
 
 

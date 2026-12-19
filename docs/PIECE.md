@@ -55,3 +55,17 @@ Cinq modèles `.obj` ont été produits avec l'aide de Claude (voir `CREDITS.md`
 
 Les positions sont calculées à partir des cotes de la chambre ; elles ne résultent pas d'un relevé meuble par meuble.
 
+Le 19 décembre 2026, les modèles ont été régénérés avec plus de détails (`generer_meubles.py`, décision D12) : mêmes
+dimensions, mêmes places. Le tapis a maintenant une bordure et des franges de 4 cm aux deux bouts.
+
+Trois petits objets se saisissent aussi (décision D13). Ils se posent sur la surface la plus haute sous eux :
+
+| Objet | Dimensions L × H × P (m) | Place de départ |
+|---|---|---|
+| Lampe de chevet | 0,24 × 0,42 × 0,24 | sur la table de chevet |
+| Livre | 0,16 × 0,035 × 0,22 | sur la table de chevet |
+| Plaid plié | 1,40 × 0,05 × 0,40 | au pied du lit, sur la couette |
+
+Surfaces de pose : couette 0,565 m, plateau du chevet 0,55 m, assise de la chaise 0,475 m, dessus de l'armoire 2,00 m,
+tapis 0,012 m.
+

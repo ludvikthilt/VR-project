@@ -18,6 +18,10 @@ namespace interaction {
 		int quarts = 0;                                        // rotation autour de Y = quarts * 90 degres (0..3)
 		float largeur = 0.f, hauteur = 0.f, profondeur = 0.f;  // X, Y, Z du meuble non tourne
 		bool bas = false;                                      // obstacle bas (tapis) : un meuble peut le recouvrir
+		float dessus = 0.f;   // hauteur de la surface où l'on pose un petit objet (0 = on n'y pose rien)
+		bool petit = false;   // petit objet (lampe, livre, plaid) : posé SUR un meuble ou au sol, sans collision
+		float y = 0.f;        // hauteur du dessous (0 au sol ; le dessus du meuble porteur pour un petit objet)
+		int support = -1;     // meuble qui porte le petit objet (-1 = le sol) : le petit objet suit ce meuble
 	};
 
 	struct Rayon {
@@ -70,7 +74,10 @@ namespace interaction {
 		private:
 			bool Chevauche(int i, float x, float z, int quarts, int j) const;
 			bool DansPiece(int i, float x, float z, int quarts) const;
-			void Deplacer(int i, float x, float z);
+			void Deplacer(int i, float x, float z);      // déplace i, puis ce qu'il porte
+			void PlacerSeul(int i, float x, float z);    // la place de i : demandée, sinon glissée le long de l'obstacle
+			void Poser(int i);                           // petit objet : sur la plus haute surface sous lui, sinon au sol
+			void Emporter(int i, float dx, float dz, int dq); // les petits objets posés sur i suivent son déplacement
 
 			static constexpr int kMaxObjets = 32;
 

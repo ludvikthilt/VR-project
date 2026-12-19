@@ -23,6 +23,7 @@
 #include "NKXR/NKXR.h"
 
 #include "interaction/Interaction.hpp"
+#include "rendu/Decor.hpp"
 
 #include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
 #include <cstdlib>  // getenv
@@ -59,7 +60,7 @@ namespace piece {
 // Meubles : fichiers .obj de Resources/Models. Positions = centre du DESSOUS du meuble, repere de la piece (m).
 // Vu depuis le depart (on regarde le mur du fond, -Z) : gauche = -X, droite = +X.
 // 'taille' = dimensions reelles du meuble (X largeur, Y hauteur, Z profondeur) ; le modele est mis a l'echelle dessus.
-// 'couleurs' = une couleur par materiau du .obj, dans l'ordre des "usemtl" du fichier.
+// 'couleurs' = une couleur par materiau du .obj, dans l'ordre des "usemtl" du fichier ; 'matieres' en regle l'aspect.
 struct Meuble {
 	const char *fichier;
 	float x, z;
@@ -67,29 +68,51 @@ struct Meuble {
 	float taille[3];
 	int nbParties;
 	NkVec3f couleurs[4];
+	rendu::Matiere matieres[4]; // une matiere par partie, dans le meme ordre que les couleurs (D11)
+	float dessus = 0.f;         // hauteur ou l'on pose un petit objet (plateau, couette, assise) ; 0 = rien ne s'y pose
+	bool petit = false;         // petit objet : pose SUR un meuble (et deplace avec lui) ou au sol (D13)
 };
 
 static const Meuble kMeubles[] = {
 	// armoire : 2,00 m de long, adossee au mur de GAUCHE, collee dans l'angle du fond, facade tournee vers le lit (+X, rotation 90)
 	{ "Resources/Models/armoire.obj", -piece::kLargeur / 2 + 0.275f, -piece::kLongueur / 2 + 1.00f, 90.f,
 	  { 2.00f, 2.00f, 0.55f }, 3,
-	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
+	  { NkVec3f{ 0.30f, 0.18f, 0.10f }, NkVec3f{ 0.48f, 0.31f, 0.18f }, NkVec3f{ 0.78f, 0.62f, 0.36f } }, // noyer, chene, laiton
+	  { rendu::Matiere::Bois, rendu::Matiere::Bois, rendu::Matiere::Metal }, 2.00f },
 	// lit : 1,50 m de large, extremite droite (contre le mur de droite), tete collee au mur de la porte (bois, matelas, drap, oreiller)
 	{ "Resources/Models/lit.obj", piece::kLargeur / 2 - 0.75f, piece::kLongueur / 2 - 0.95f, 180.f,
 	  { 1.50f, 0.95f, 1.90f }, 4,
-	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.88f, 0.88f, 0.90f }, NkVec3f{ 0.30f, 0.42f, 0.65f }, NkVec3f{ 0.96f, 0.96f, 0.98f } } },
+	  { NkVec3f{ 0.30f, 0.18f, 0.10f }, NkVec3f{ 0.90f, 0.89f, 0.86f }, NkVec3f{ 0.62f, 0.70f, 0.62f }, NkVec3f{ 0.95f, 0.94f, 0.90f } }, // noyer, matelas, couette vert sauge, oreiller
+	  { rendu::Matiere::Bois, rendu::Matiere::Literie, rendu::Matiere::Literie, rendu::Matiere::Literie }, 0.565f },
 	// table de chevet : a gauche du lit, contre le mur de la porte (bois, bois clair, poignee)
 	{ "Resources/Models/table_chevet.obj", piece::kLargeur / 2 - 1.50f - 0.22f, piece::kLongueur / 2 - 0.20f, 180.f,
 	  { 0.40f, 0.55f, 0.40f }, 3,
-	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
+	  { NkVec3f{ 0.30f, 0.18f, 0.10f }, NkVec3f{ 0.48f, 0.31f, 0.18f }, NkVec3f{ 0.78f, 0.62f, 0.36f } },
+	  { rendu::Matiere::Bois, rendu::Matiere::Bois, rendu::Matiere::Metal }, 0.55f },
 	// chaise : contre le mur du fond (bois, tissu)
 	{ "Resources/Models/chaise.obj", 0.90f, -piece::kLongueur / 2 + 0.30f, 0.f,
 	  { 0.45f, 0.90f, 0.45f }, 2,
-	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.55f, 0.25f, 0.22f } } },
+	  { NkVec3f{ 0.42f, 0.27f, 0.15f }, NkVec3f{ 0.50f, 0.35f, 0.29f } }, // hetre fonce, assise en tissu
+	  { rendu::Matiere::Bois, rendu::Matiere::Tissu }, 0.475f },
 	// tapis : entre l'armoire et le lit, pose dans le sens de la longueur du mur (rotation 90), obstacle bas sur le trajet
 	{ "Resources/Models/tapis.obj", -0.50f, 0.50f, 90.f,
-	  { 1.20f, 0.012f, 0.80f }, 1,
-	  { NkVec3f{ 0.60f, 0.18f, 0.18f } } },
+	  { 1.20f, 0.012f, 0.80f }, 3,
+	  { NkVec3f{ 0.52f, 0.17f, 0.14f }, NkVec3f{ 0.80f, 0.68f, 0.48f }, NkVec3f{ 0.90f, 0.86f, 0.76f } }, // laine rouge, bordure, franges
+	  { rendu::Matiere::Laine, rendu::Matiere::Laine, rendu::Matiere::Tissu }, 0.012f },
+	// Petits objets (D13) : ils se saisissent comme les meubles et se posent sur la surface la plus haute sous eux.
+	// lampe de chevet et livre : sur la table de chevet ; plaid : plie au pied du lit (le pied est cote fenetre).
+	{ "Resources/Models/lampe_chevet.obj", -0.15f, piece::kLongueur / 2 - 0.15f, 0.f,
+	  { 0.24f, 0.42f, 0.24f }, 2,
+	  { NkVec3f{ 0.78f, 0.62f, 0.36f }, NkVec3f{ 0.95f, 0.91f, 0.82f } }, // laiton, abat-jour
+	  { rendu::Matiere::Metal, rendu::Matiere::Tissu }, 0.f, true },
+	{ "Resources/Models/livre.obj", -0.31f, piece::kLongueur / 2 - 0.26f, 0.f,
+	  { 0.16f, 0.035f, 0.22f }, 2,
+	  { NkVec3f{ 0.25f, 0.33f, 0.45f }, NkVec3f{ 0.93f, 0.90f, 0.80f } }, // couverture bleue, pages
+	  { rendu::Matiere::Tissu, rendu::Matiere::Platre }, 0.f, true },
+	{ "Resources/Models/plaid.obj", piece::kLargeur / 2 - 0.75f, -0.10f, 0.f,
+	  { 1.40f, 0.05f, 0.40f }, 2,
+	  { NkVec3f{ 0.62f, 0.33f, 0.24f }, NkVec3f{ 0.85f, 0.76f, 0.60f } }, // laine terracotta, ourlet
+	  { rendu::Matiere::Laine, rendu::Matiere::Tissu }, 0.f, true },
 };
 static const int kNbMeubles = int(sizeof(kMeubles) / sizeof(kMeubles[0]));
 
@@ -101,7 +124,8 @@ namespace {
 	// ---- Une boîte alignée sur les axes : centre + dimensions (mètres) ---------
 	// Le cube unitaire du MeshSystem a une demi-étendue de 0,5 : une échelle S
 	// donne un côté de S mètres EXACTEMENT. C'est ce qui rend les cotes justes.
-	void Boite(NkRender3D *r3d, NkMeshSystem *meshes, NkVec3f c, NkVec3f s, NkVec3f tint, bool ombre = true) {
+	void Boite(NkRender3D *r3d, NkMeshSystem *meshes, NkVec3f c, NkVec3f s, NkVec3f tint, bool ombre = true, float alpha = 1.f,
+			   rendu::Matiere matiere = rendu::Matiere::Platre) {
 		NkDrawCall3D dc;
 		dc.mesh = meshes->GetCube();
 		dc.transform = NkMat4f::Translate(c) * NkMat4f::Scale(s);
@@ -109,8 +133,10 @@ namespace {
 		dc.aabb = { { c.x - h.x, c.y - h.y, c.z - h.z }, { c.x + h.x, c.y + h.y, c.z + h.z } };
 		dc.castShadow = ombre;
 		dc.tint = tint;
+		dc.alpha = alpha;
+		if (alpha >= 1.f) rendu::PoserTexture(dc, matiere); // plafond en plâtre, murs en papier peint
 		dc.metallic = 0.f;
-		dc.roughness = 0.9f;
+		dc.roughness = alpha < 1.f ? 0.05f : 0.9f; // une vitre est lisse
 		r3d->Submit(dc);
 	}
 
@@ -144,39 +170,40 @@ namespace {
 	void SoumettreChambre(NkRender3D *r3d, NkMeshSystem *meshes) {
 		using namespace piece;
 		const float W = kLargeur, L = kLongueur, H = kHauteur, e = kEpaisseurMur;
-		const NkVec3f mur{ 0.80f, 0.78f, 0.72f };
+		const NkVec3f mur{ 0.93f, 0.85f, 0.72f }; // papier peint crème chaud, rayé ton sur ton (D14)
 
-		// Sol : dessus à y = 0, donc centre à -épaisseur/2. Plafond sans ombre (sinon le soleil ne passe pas).
-		Boite(r3d, meshes, { 0.f, -0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.45f, 0.36f, 0.28f }, false);
-		Boite(r3d, meshes, { 0.f, H + 0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.92f, 0.92f, 0.92f }, false);
+		// Sol : le parquet (rendu::SoumettreDecor) a son dessus à y = 0 ; le plancher est dessous.
+		// Plafond AVEC ombre : le jour n'entre que par la fenêtre (rendu::AjouterLumieres).
+		Boite(r3d, meshes, { 0.f, -0.12f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.30f, 0.24f, 0.18f }, false);
+		Boite(r3d, meshes, { 0.f, H + 0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.94f, 0.94f, 0.93f });
 		// Murs gauche (-X) et droit (+X) pleins.
-		Boite(r3d, meshes, { -W * 0.5f - e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur);
-		Boite(r3d, meshes, {  W * 0.5f + e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur);
+		Boite(r3d, meshes, { -W * 0.5f - e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur, true, 1.f, rendu::Matiere::PapierPeint);
+		Boite(r3d, meshes, {  W * 0.5f + e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur, true, 1.f, rendu::Matiere::PapierPeint);
 
 		// Mur du fond (-Z) avec la FENETRE au milieu (X = 0) : quatre morceaux, un cadre et une vitre.
 		const float zF = -L * 0.5f - e * 0.5f;
 		const float fl = kFenetreLargeur, fh = kFenetreHauteur, fa = kFenetreAllege;
 		const float xFg = -W * 0.5f - e, xFd = W * 0.5f + e;
-		Boite(r3d, meshes, { (xFg - fl * 0.5f) * 0.5f, H * 0.5f, zF }, { -fl * 0.5f - xFg, H, e }, mur);   // a gauche de la fenetre
-		Boite(r3d, meshes, { (xFd + fl * 0.5f) * 0.5f, H * 0.5f, zF }, { xFd - fl * 0.5f, H, e }, mur);    // a droite de la fenetre
-		Boite(r3d, meshes, { 0.f, fa * 0.5f, zF }, { fl, fa, e }, mur);                                      // sous la fenetre (allege)
-		Boite(r3d, meshes, { 0.f, (fa + fh + H) * 0.5f, zF }, { fl, H - fa - fh, e }, mur);                  // au-dessus (linteau)
+		Boite(r3d, meshes, { (xFg - fl * 0.5f) * 0.5f, H * 0.5f, zF }, { -fl * 0.5f - xFg, H, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);   // a gauche de la fenetre
+		Boite(r3d, meshes, { (xFd + fl * 0.5f) * 0.5f, H * 0.5f, zF }, { xFd - fl * 0.5f, H, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);    // a droite de la fenetre
+		Boite(r3d, meshes, { 0.f, fa * 0.5f, zF }, { fl, fa, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);                                      // sous la fenetre (allege)
+		Boite(r3d, meshes, { 0.f, (fa + fh + H) * 0.5f, zF }, { fl, H - fa - fh, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);                  // au-dessus (linteau)
 		const NkVec3f cadre{ 0.93f, 0.93f, 0.93f };
 		Boite(r3d, meshes, { 0.f, fa + 0.02f, zF }, { fl, 0.04f, 0.12f }, cadre, false);                      // cadre : bas
 		Boite(r3d, meshes, { 0.f, fa + fh - 0.02f, zF }, { fl, 0.04f, 0.12f }, cadre, false);                 // cadre : haut
 		Boite(r3d, meshes, { -fl * 0.5f + 0.02f, fa + fh * 0.5f, zF }, { 0.04f, fh, 0.12f }, cadre, false);   // cadre : gauche
 		Boite(r3d, meshes, {  fl * 0.5f - 0.02f, fa + fh * 0.5f, zF }, { 0.04f, fh, 0.12f }, cadre, false);   // cadre : droite
-		Boite(r3d, meshes, { 0.f, fa + fh * 0.5f, zF }, { fl - 0.08f, fh - 0.08f, 0.01f }, { 0.60f, 0.78f, 0.95f }, false); // vitre
+		Boite(r3d, meshes, { 0.f, fa + fh * 0.5f, zF }, { fl - 0.08f, fh - 0.08f, 0.01f }, { 0.80f, 0.90f, 0.95f }, false, 0.18f); // vitre
 
 		// Mur d'entrée (+Z) avec l'ouverture de la porte : trois morceaux.
 		const float zE = L * 0.5f + e * 0.5f;
 		const float pG = kPorteCentreX - kPorteLargeur * 0.5f;
 		const float pD = kPorteCentreX + kPorteLargeur * 0.5f;
 		const float xG0 = -W * 0.5f - e, xD1 = W * 0.5f + e;
-		Boite(r3d, meshes, { (xG0 + pG) * 0.5f, H * 0.5f, zE }, { pG - xG0, H, e }, mur);  // à gauche de la porte
-		Boite(r3d, meshes, { (pD + xD1) * 0.5f, H * 0.5f, zE }, { xD1 - pD, H, e }, mur);  // à droite de la porte
+		Boite(r3d, meshes, { (xG0 + pG) * 0.5f, H * 0.5f, zE }, { pG - xG0, H, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);  // à gauche de la porte
+		Boite(r3d, meshes, { (pD + xD1) * 0.5f, H * 0.5f, zE }, { xD1 - pD, H, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);  // à droite de la porte
 		Boite(r3d, meshes, { kPorteCentreX, (kPorteHauteur + H) * 0.5f, zE },
-			  { kPorteLargeur, H - kPorteHauteur, e }, mur);                               // linteau
+			  { kPorteLargeur, H - kPorteHauteur, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);                               // linteau
 	}
 
 	// ---- Caméra NKRenderer depuis une vue XR (FOV asymétrique consommé tel quel)
@@ -370,13 +397,32 @@ int nkmain(const NkEntryState &state) {
 		cfgEye.Disable(NK_SS_RENDER2D);
 		cfgEye.Disable(NK_SS_TEXT);
 		cfgEye.Disable(NK_SS_OVERLAY);
+		cfgEye.Disable(NK_SS_VFX);        // ni particules ni décalques
+		cfgEye.Disable(NK_SS_ANIMATION);  // ni squelettes ni morphes
 		cfgEye.Enable(NK_SS_OFFSCREEN);
+		// Rendu : pas d'occlusion ambiante écran — à 640 px par œil elle dessinait des taches sombres granuleuses le
+		// long des arêtes ; les ombres du soleil et les cartes de relief font ce travail. Bloom réservé aux vraies
+		// sources lumineuses (fenêtre au soleil, abat-jour) pour ne pas délaver la chambre.
+		cfgEye.postProcess.ssao = false;
+		// Étalonnage : un peu plus de contraste et de couleur, sinon les tons moyens restent délavés après l'ACES.
+		cfgEye.postProcess.colorGrading = true;
+		cfgEye.postProcess.contrast = 1.12f;
+		cfgEye.postProcess.saturation = 1.18f;
+		// Ombres : la carte du soleil couvre 20 m (la chambre et ses abords) au lieu de 200 : des ombres nettes.
+		cfgEye.shadow.maxDistance = 20.f;
+		cfgEye.shadow.cascadeCount = 1;   // une seule cascade : la pièce entière tient dans 20 m (4 = 4 passes d'ombre par œil)
+		cfgEye.shadow.resolution = 1024;  // sur 20 m : ~2 cm par texel, assez pour une chambre
+		cfgEye.shadow.pcss = false;       // PCF 3x3 : 16 échantillons de PCSS par pixel et par œil coûtaient trop (MESURES)
+		cfgEye.postProcess.bloomThreshold = 1.6f;
+		cfgEye.postProcess.bloomStrength = 0.35f;
 		rEye[e] = NkRenderer::Create(device, cfgEye);
 		if (!rEye[e]) { logger.Errorf("[ChambreVR] Renderer oeil %u KO\n", e); return 6; }
 		rEye[e]->SetRenderSizeOverride(eyeW, eyeH);
 		rEye[e]->SetFinalColorTarget(rMain->GetTextures()->GetRHIHandle(eyeTargets[e]->GetColorResult()));
-		rEye[e]->SetBackgroundColor({ 0.05f, 0.06f, 0.09f, 1.f });
+		rEye[e]->SetBackgroundColor({ 0.50f, 0.67f, 0.88f, 1.f }); // le ciel, vu par la fenêtre
 		if (auto *shadow = rEye[e]->GetShadow()) { shadow->GetConfig().autoFitDirectional = true; }
+		// Contour doré autour du meuble visé ou tenu : on le voit quelle que soit sa couleur.
+		rEye[e]->GetRender3D()->SetSelectionOutline(true, { 1.f, 0.78f, 0.25f, 1.f }, 3.f);
 
 		nkxr::NkXrSwapchainDesc sc;
 		sc.width = eyeW; sc.height = eyeH; sc.imageCount = 1;
@@ -423,7 +469,9 @@ int nkmain(const NkEntryState &state) {
 		objets[i].largeur = m.taille[0];
 		objets[i].hauteur = meubleOk[i] ? m.taille[1] : 0.f; // un meuble non chargé n'est pas visable
 		objets[i].profondeur = m.taille[2];
-		objets[i].bas = m.taille[1] < 0.05f;                 // le tapis
+		objets[i].bas = !m.petit && m.taille[1] < 0.05f;     // le tapis (pas le livre, qui est un petit objet)
+		objets[i].dessus = m.dessus;
+		objets[i].petit = m.petit;
 		if (!meubleOk[i]) { objets[i].largeur = 0.f; objets[i].profondeur = 0.f; }
 	}
 	interaction::Manipulateur manip(objets, kNbMeubles, piece::kLargeur, piece::kLongueur);
@@ -442,6 +490,16 @@ int nkmain(const NkEntryState &state) {
 	});
 	window.ShowMouse(false);
 	window.ClipMouseToClient(true);
+
+	// Les cotes passées au décor et aux lumières (source unique : namespace piece, D1).
+	const rendu::Cotes cotes{ piece::kLargeur, piece::kLongueur, piece::kHauteur, piece::kEpaisseurMur,
+							  piece::kPorteCentreX, piece::kPorteLargeur, piece::kPorteHauteur,
+							  piece::kFenetreLargeur, piece::kFenetreHauteur, piece::kFenetreAllege };
+
+	// Textures et matériaux : une fois par œil (chaque œil a son renderer).
+	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
+		if (!rendu::ChargerMateriaux(rEye[e], int(e))) logger.Error("[ChambreVR] Textures incompletes : rendu sans grain ni relief");
+	}
 
 	// ── 5) Boucle ────────────────────────────────────────────────────────────────
 	nkxr::NkXrSpace stage(nkxr::NkXrSpaceType::NK_XR_SPACE_STAGE);
@@ -545,18 +603,15 @@ int nkmain(const NkEntryState &state) {
 				NkSceneContext sctx;
 				sctx.camera = CameraFromXrView(views[e], worldOffset);
 				sctx.time = float32(frameIdx) / 72.f;
-				r3d->SetIBLStrength(0.35f);
-				NkLightDesc sun;
-				sun.type = NkLightType::NK_DIRECTIONAL;
-				sun.direction = { -0.3f, -1.f, -0.2f };
-				sun.color = { 1.f, 0.95f, 0.85f };
-				sun.intensity = 2.5f;
-				sun.castShadow = true;
-				sun.shadowStatic = false;
-				sctx.lights.PushBack(sun);
+				// Ambiance : la lumière renvoyée par les murs clairs, légèrement chaude (pas d'illumination globale).
+				r3d->SetIBLStrength(0.20f); // moins d'ambiance blanche : des couleurs moins délavées, plus de contraste
+				r3d->SetIBLColor({ 1.0f, 0.95f, 0.88f });
+				rendu::AjouterLumieres(sctx, cotes, true);
 
 				r3d->BeginScene(sctx);
+				rendu::ChoisirOeil(int(e)); // les matériaux et le parquet de CET œil
 				SoumettreChambre(r3d, r->GetMeshSystem());
+				rendu::SoumettreDecor(r3d, r->GetMeshSystem(), cotes);
 				for (int i = 0; i < kNbMeubles; ++i) {
 					if (!meubleOk[i]) continue;
 					const Meuble &m = kMeubles[i];
@@ -566,18 +621,19 @@ int nkmain(const NkEntryState &state) {
 
 					NkDrawCall3D dc;
 					dc.mesh = meubleMesh[i][e];
-					dc.transform = NkMat4f::Translate(NkVec3f(o.x, 0.f, o.z)) * NkMat4f::RotationY(NkAngle::FromRad(rad)) * NkMat4f::Scale(meubleEchelle[i]);
-					dc.aabb = { { o.x - rayon, 0.f, o.z - rayon }, { o.x + rayon, m.taille[1], o.z + rayon } };
-					dc.roughness = 0.8f;
-					// Retour visuel : visé = éclairci, tenu = vert, place refusée = rouge.
-					NkVec3f vers(0.f, 0.f, 0.f);
-					float melange = 0.f;
-					if (i == manip.Tenu()) { vers = manip.Refuse() ? NkVec3f(0.95f, 0.15f, 0.10f) : NkVec3f(0.25f, 0.90f, 0.35f); melange = 0.45f; }
-					else if (i == manip.Vise()) { vers = NkVec3f(1.f, 1.f, 1.f); melange = 0.30f; }
+					dc.transform = NkMat4f::Translate(NkVec3f(o.x, o.y, o.z)) * NkMat4f::RotationY(NkAngle::FromRad(rad)) * NkMat4f::Scale(meubleEchelle[i]);
+					dc.aabb = { { o.x - rayon, o.y, o.z - rayon }, { o.x + rayon, o.y + m.taille[1], o.z + rayon } };
+					// Retour visuel : visé = contour doré ; tenu = contour et teinte verte ; place refusée = rouge.
+					const bool tenu = (i == manip.Tenu()), vise = (i == manip.Vise());
+					const NkVec3f vers = (tenu && manip.Refuse()) ? NkVec3f(0.95f, 0.15f, 0.10f) : NkVec3f(0.25f, 0.90f, 0.35f);
+					const float melange = tenu ? 0.30f : 0.f;
 					for (int p = 0; p < m.nbParties; ++p) {
 						dc.subMeshIdx = (uint32)p;       // une partie du meuble à la fois
 						dc.tint = m.couleurs[p] * (1.f - melange) + vers * melange;
+						dc.metallic = 0.f; dc.clearcoat = 0.f; dc.subsurface = 0.f;
+						rendu::AppliquerMatiere(dc, m.matieres[p]);
 						r3d->Submit(dc);
+						if (tenu || vise) r3d->SubmitSelection(dc, true); // silhouette détourée (passe de sélection du moteur)
 					}
 				}
 				// Le rayon de la main et le point visé.
@@ -663,6 +719,7 @@ int nkmain(const NkEntryState &state) {
 
 	// ── 6) Fermeture propre, dans le sens inverse de l'ouverture ─────────────────
 	device->WaitIdle();
+	rendu::LibererMateriaux(); // avant les renderers qui portent leurs instances
 	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
 		if (eyeSwapchains[e]) xrSession->DestroySwapchain(eyeSwapchains[e]);
 		NkRenderer::Destroy(rEye[e]);

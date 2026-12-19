@@ -31,6 +31,31 @@ Lecture :
   mais aucun meuble n'était porté. Le coût de l'interaction seule n'est pas isolé ; il faudrait une mesure sans le module,
   sur la même machine, pour le chiffrer.
 
+## Temps d'image avec le décor, et ce qui l'a fait baisser (19/12/2026)
+Machine THILT (GeForce GTX 1050, OpenGL 4.6), Release, 120 images d'échauffement puis 600 mesurées, tête figée par
+`NK_XR_SIM_POSE=160,-15,0.4,1.6,-1.6` (vue vers la porte : lit, chevet, tapis, armoire, couloir) pour comparer les
+essais à point de vue égal. TRAVAIL médian, en ms :
+
+| Essai | TRAVAIL médian (ms) | Lecture |
+|---|---|---|
+| Point de départ : décor, textures, meubles détaillés (D10 à D15) | 38,5 | presque le double des 20,4 ms du matin, avant le décor |
+| Une seule cascade d'ombre au lieu de 4 | 37,3 | −1,2 ms |
+| *Diagnostic* : sans l'extérieur / sans le parquet / sans le décor intérieur / sans post-traitements | 36,6 / 36,0 / 36,0 / 36,8 | chaque bloc pèse 1 à 2 ms au plus |
+| *Diagnostic* : sans ombres | 20,7 | **les ombres coûtent ~16 ms** |
+| *Diagnostic* : sans rien de tout cela | 15,8 | le plancher : deux renderers complets, un par œil |
+| Ombres PCF au lieu de PCSS ; parquet, plinthes, boiseries et moulures ne projettent plus d'ombre | **27,3** | **−11 ms** |
+| Ombre du soleil mise en cache quand rien ne bouge (`shadowStatic`) | 27,0 | pas de gain mesurable : retiré |
+| Carte d'ombre 1024 au lieu de 2048, sous-systèmes VFX et animation coupés | 27,3 | pas de gain mesurable ; gardé (inoffensif) |
+
+Lecture :
+- Résultat retenu : **27,3 ms** au lieu de 38,5 (−29 %), soit environ 37 images par seconde : toujours au-dessus du budget
+  de 13,889 ms à 72 Hz.
+- Le plancher de 15,8 ms (scène presque vide) dépasse déjà le budget sur cette machine : chaque œil a son propre renderer
+  complet (passe d'ombre, rendu, post-traitements). Descendre sous 13,9 ms demandera de changer cette architecture
+  (un seul renderer pour les deux yeux), ou une carte graphique plus puissante.
+- Les mesures faites pendant que le PC servait à autre chose sont plus dispersées (p95 jusqu'à 40 ms) : seules les
+  médianes sont comparées.
+
 ## Écart interpupillaire (S1)
 - Valeur de départ : **63,0 mm** (`xrDesc.ipdMeters = 0.063f`).
 - Réglage en direct : **±1 mm** par appui sur Page haut / Page bas, borné entre **50 mm et 75 mm**.

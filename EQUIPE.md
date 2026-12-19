@@ -16,6 +16,7 @@ Classe : **ANI-IA-4087**
 | Pièce | `VR-project/src/` | Cotes, murs, porte, mètre virtuel, tête et deux yeux (IPD) | TETKA Ludovic Thibaud (23P003) | S1 |
 | Meubles | `VR-project/Resources/Models/` | Chargement des 5 meubles `.obj`, mise à l'échelle, disposition de départ | NOUHOUM NZOUPE Siméon (23P001) | S2 |
 | Interaction | `VR-project/src/interaction/` | Viser, saisir / poser / déplacer / tourner les meubles, mode de déplacement (téléportation) | TETKA Ludovic Thibaud (23P003) | S3 |
+| Rendu | `VR-project/src/rendu/`, `generer_meubles.py`, `generer_textures.py` | Décor de la chambre et jardin, lumières, modèles détaillés, textures et matières, petits objets saisissables | TETKA Ludovic Thibaud (23P003) | S3 |
 | Interface | `VR-project/src/` | Panneau lisible, son placé, mode nuit et veilleuse, barres d'appui | NOUHOUM NZOUPE Siméon (23P001) | S3 |
 | Trajet et obstacles (propre à VR-10) | `VR-project/src/` | Trajet lit → porte tracé au sol, largeur libre la plus étroite, obstacles bas marqués | NOUHOUM NZOUPE Siméon (23P001) | S3–S4 |
 | Sauvegarde | `VR-project/src/` | La pièce s'enregistre et se recharge | TETKA Ludovic Thibaud (23P003) | S5 |

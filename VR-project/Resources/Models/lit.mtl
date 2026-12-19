@@ -1,26 +1,26 @@
 newmtl bois
-Kd 0.450 0.300 0.180
+Kd 0.360 0.240 0.150
 Ka 0 0 0
 Ks 0.05 0.05 0.05
 Ns 40
 d 1
 
 newmtl matelas
-Kd 0.880 0.880 0.900
+Kd 0.900 0.890 0.860
 Ka 0 0 0
 Ks 0.05 0.05 0.05
 Ns 40
 d 1
 
-newmtl drap
-Kd 0.300 0.420 0.650
+newmtl couette
+Kd 0.620 0.700 0.620
 Ka 0 0 0
 Ks 0.05 0.05 0.05
 Ns 40
 d 1
 
 newmtl oreiller
-Kd 0.960 0.960 0.980
+Kd 0.950 0.940 0.900
 Ka 0 0 0
 Ks 0.05 0.05 0.05
 Ns 40

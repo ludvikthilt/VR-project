@@ -57,8 +57,9 @@ namespace interaction {
 			DemiEmprise(objets[i], objets[i].quarts, hx, hz);
 			// Un tapis de 1 cm se vise mal : sa boite de visee fait au moins 3 cm de haut.
 			const float h = objets[i].hauteur < 0.03f ? 0.03f : objets[i].hauteur;
+			const float y = objets[i].y;
 			float t;
-			if (RayonBoite(r, Vec3(objets[i].x - hx, 0.f, objets[i].z - hz), Vec3(objets[i].x + hx, h, objets[i].z + hz), t) &&
+			if (RayonBoite(r, Vec3(objets[i].x - hx, y, objets[i].z - hz), Vec3(objets[i].x + hx, y + h, objets[i].z + hz), t) &&
 				t < distance) {
 				distance = t;
 				meilleur = i;
@@ -80,7 +81,36 @@ namespace interaction {
 	Manipulateur::Manipulateur(Objet *objets, int n, float largeurPiece, float longueurPiece)
 		: mObjets(objets), mN(n < kMaxObjets ? n : kMaxObjets),
 		  mDemiLargeur(0.5f * largeurPiece), mDemiLongueur(0.5f * longueurPiece) {
+		for (int i = 0; i < mN; ++i) if (mObjets[i].petit) Poser(i);
 		for (int i = 0; i < mN; ++i) mDepart[i] = mObjets[i];
+	}
+
+	void Manipulateur::Poser(int i) {
+		Objet &o = mObjets[i];
+		o.y = 0.f;
+		o.support = -1;
+		for (int j = 0; j < mN; ++j) {
+			const Objet &s = mObjets[j];
+			if (j == i || s.petit || s.dessus <= o.y) continue;
+			float hx, hz;
+			DemiEmprise(s, s.quarts, hx, hz);
+			if (Abs(o.x - s.x) <= hx && Abs(o.z - s.z) <= hz) { o.y = s.dessus; o.support = j; }
+		}
+	}
+
+	void Manipulateur::Emporter(int i, float dx, float dz, int dq) {
+		const Objet &s = mObjets[i];
+		for (int j = 0; j < mN; ++j) {
+			Objet &o = mObjets[j];
+			if (!o.petit || o.support != i) continue;
+			// Position relative à l'ANCIEN centre du porteur, tournée de dq quarts de tour autour de Y :
+			// (x, z) -> (z, -x) par quart, comme NkMat4f::RotationY.
+			float ox = o.x - (s.x - dx), oz = o.z - (s.z - dz);
+			for (int q = 0; q < (dq + 4) % 4; ++q) { const float t = ox; ox = oz; oz = -t; }
+			o.x = s.x + ox;
+			o.z = s.z + oz;
+			o.quarts = (o.quarts + dq + 4) % 4;
+		}
 	}
 
 	void Manipulateur::Reinitialiser() {
@@ -97,6 +127,7 @@ namespace interaction {
 
 	bool Manipulateur::Chevauche(int i, float x, float z, int quarts, int j) const {
 		if (i == j || mObjets[i].bas || mObjets[j].bas) return false; // un tapis passe sous les meubles
+		if (mObjets[i].petit || mObjets[j].petit) return false;       // un petit objet se pose dessus, il ne bloque rien
 		float hxi, hzi, hxj, hzj;
 		DemiEmprise(mObjets[i], quarts, hxi, hzi);
 		DemiEmprise(mObjets[j], mObjets[j].quarts, hxj, hzj);
@@ -112,6 +143,14 @@ namespace interaction {
 	}
 
 	void Manipulateur::Deplacer(int i, float x, float z) {
+		Objet &o = mObjets[i];
+		const float ax = o.x, az = o.z;
+		PlacerSeul(i, x, z);
+		if (o.petit) Poser(i);
+		else Emporter(i, o.x - ax, o.z - az, 0);
+	}
+
+	void Manipulateur::PlacerSeul(int i, float x, float z) {
 		Objet &o = mObjets[i];
 		// D'abord la place demandee ; sinon on glisse le long de l'obstacle (un seul axe), comme une main
 		// qui pousse un meuble contre un mur.
@@ -160,7 +199,11 @@ namespace interaction {
 		Objet &o = mObjets[mTenu];
 		if (tourner != 0) {
 			const int q = (o.quarts + tourner + 4) % 4;
-			if (PlaceLibre(mTenu, o.x, o.z, q)) { o.quarts = q; mRefus = false; }
+			if (PlaceLibre(mTenu, o.x, o.z, q)) {
+				o.quarts = q;
+				mRefus = false;
+				if (!o.petit) Emporter(mTenu, 0.f, 0.f, tourner); // la lampe tourne avec le chevet
+			}
 			else mRefus = true;
 		}
 		if (horizontal)
@@ -173,13 +216,13 @@ namespace interaction {
 		Vec3 p;
 		if (!ViserSol(r, kPortee, p, dSol)) return false;
 		const int devant = Viser(mObjets, mN, r, kPortee, dMeuble);
-		if (devant >= 0 && !mObjets[devant].bas && dMeuble < dSol) return false; // un meuble haut cache le sol
+		if (devant >= 0 && !mObjets[devant].bas && !mObjets[devant].petit && dMeuble < dSol) return false; // un meuble haut cache le sol
 		// Dans la piece, a distance des murs.
 		const float mx = mDemiLargeur - kMargeTeleport, mz = mDemiLongueur - kMargeTeleport;
 		if (Abs(p.x) > mx || Abs(p.z) > mz) return false;
 		// Pas a l'interieur d'un meuble haut (on peut se poser sur le tapis).
 		for (int j = 0; j < mN; ++j) {
-			if (mObjets[j].bas) continue;
+			if (mObjets[j].bas || mObjets[j].petit) continue;
 			float hx, hz;
 			DemiEmprise(mObjets[j], mObjets[j].quarts, hx, hz);
 			if (Abs(p.x - mObjets[j].x) < hx && Abs(p.z - mObjets[j].z) < hz) return false;

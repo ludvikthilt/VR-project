@@ -1,0 +1,14 @@
+newmtl metal
+Kd 0.780 0.620 0.360
+Ka 0 0 0
+Ks 0.05 0.05 0.05
+Ns 40
+d 1
+
+newmtl abat_jour
+Kd 0.950 0.910 0.820
+Ka 0 0 0
+Ks 0.05 0.05 0.05
+Ns 40
+d 1
+
