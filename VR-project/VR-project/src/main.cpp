@@ -24,6 +24,8 @@
 
 #include "interaction/Interaction.hpp"
 #include "rendu/Decor.hpp"
+#include "panneau/Panneau.hpp"
+#include "son/Son.hpp"
 
 #include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
 #include <cstdlib>  // getenv
@@ -502,6 +504,11 @@ int nkmain(const NkEntryState &state) {
 	}
 
 	// ── 5) Boucle ────────────────────────────────────────────────────────────────
+	// Le son place (module son/) : un tic-tac de reveil sur la table de chevet. Sans sortie audio, la scene continue sans son.
+	son::SonPlace sonTable;
+	sonTable.Demarrer();
+	NkMat4f vpOeil[nkxr::NK_XR_EYE_COUNT];   // matrice vue-projection de chaque oeil, pour le panneau (module panneau/)
+
 	nkxr::NkXrSpace stage(nkxr::NkXrSpaceType::NK_XR_SPACE_STAGE);
 	bool sessionRunning = false;
 	bool rapportEcrit = false;
@@ -547,6 +554,13 @@ int nkmain(const NkEntryState &state) {
 			const NkVec3f droite = nkxr::NkXrRight(views[0].orientation);
 			views[0].position = centre - droite * (ipd * 0.5f);
 			views[1].position = centre + droite * (ipd * 0.5f);
+
+			// Le son place : les oreilles suivent la tete ; le reveil suit la table de chevet (meuble n°2), meme deplacee.
+			{
+				const interaction::Objet &table = objets[2];
+				sonTable.MettreAJour(centre + worldOffset, nkxr::NkXrForward(views[0].orientation),
+									 nkxr::NkXrUp(views[0].orientation), NkVec3f(table.x, table.y + 0.65f, table.z));
+			}
 
 			static bool dit = false; // une fois : ce que dit VRAIMENT chaque œil
 			if (!dit) {
@@ -602,6 +616,7 @@ int nkmain(const NkEntryState &state) {
 
 				NkSceneContext sctx;
 				sctx.camera = CameraFromXrView(views[e], worldOffset);
+				vpOeil[e] = sctx.camera.GetViewProj();
 				sctx.time = float32(frameIdx) / 72.f;
 				// Ambiance : la lumière renvoyée par les murs clairs, légèrement chaude (pas d'illumination globale).
 				r3d->SetIBLStrength(0.20f); // moins d'ambiance blanche : des couleurs moins délavées, plus de contraste
@@ -659,6 +674,9 @@ int nkmain(const NkEntryState &state) {
 				r2d->DrawImage(eyeTargets[0]->GetColorResult(), { 0.f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
 				r2d->DrawImage(eyeTargets[1]->GetColorResult(), { float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
 				r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
+				// Le panneau lisible dans l'espace (module panneau/), projete avec la matrice de chaque oeil.
+				panneau::Dessiner(rMain, vpOeil[0], 0.f, float32(W) * 0.5f, float32(H));
+				panneau::Dessiner(rMain, vpOeil[1], float32(W) * 0.5f, float32(W) * 0.5f, float32(H));
 				char ligne[160];
 				snprintf(ligne, sizeof(ligne), "Ecart des yeux : %.1f mm (PgUp/PgDn)", ipd * 1000.f);
 				overlay->DrawText({ 12.f, 20.f }, ligne);
@@ -718,6 +736,7 @@ int nkmain(const NkEntryState &state) {
 	}
 
 	// ── 6) Fermeture propre, dans le sens inverse de l'ouverture ─────────────────
+	sonTable.Arreter();
 	device->WaitIdle();
 	rendu::LibererMateriaux(); // avant les renderers qui portent leurs instances
 	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
