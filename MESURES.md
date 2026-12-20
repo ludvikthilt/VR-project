@@ -19,7 +19,8 @@ Chaque chiffre avec sa machine, sa méthode et sa date.
 | 13/12/2026 | Siméon (23P001) | SUNSET | **Debug** | non | chambre, fenêtre, 5 meubles | 640×714 | 72 | 600 | 18.223 / 17.277 / 23.830  / 28.486 | 17.711 / 16.926 / 23.030 / 27.804 |
 | 13/12/2026 | Siméon (23P001) | SUNSET | **Release** | oui | chambre, fenêtre, 5 meubles | 640×714 | 72 | 600 | 31.564 / 26.848 / 53.143 / 221.274 | 31.231 / 26.519 / 52.967 / 220.410 |
 | 19/12/2026 | Ludovic (23P003) | THILT (GeForce GTX 1050, OpenGL 4.6) | **Release** | oui | chambre, fenêtre, 5 meubles, interaction active (rayon, actions NKXR) | 640×714 | 72 | 600 | 20,438 / 17,729 / 29,085 / 32,446 | 19,310 / 16,205 / 28,477 / 30,691 |
-| 20/12/2026 | Siméon (23P001) | SUNSET | **Debug** | non | chambre avec décor, meubles, interaction, panneau et son intégrés | 640×714 | 72 | 600 | 22,087 / 19,872 / 30,504 / 489,592 | 20,719 / 19,516 / 30,096 / 87,986 |
+| 20/12/2026 | Siméon (23P001) | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | **Debug** | non | chambre avec décor, meubles, interaction, panneau et son intégrés | 640×714 | 72 | 600 | 19,338 / 19,363 / 23,240 / 26,313 | 19,042 / 19,108 / 22,951 / 26,115 |
+| 20/12/2026 | Siméon (23P001) | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | **Release** | oui | chambre avec décor, meubles, interaction, panneau et son intégrés | 640×714 | 72 | 600 | 81,434 / 66,679 / 138,843 / 494,290 | 81,186 / 66,462 / 138,585 / 494,086 |
 
 Lecture :
 - Sur la même scène le 13/12, la Release « optimisée » est environ 1,7 fois plus lente que le Debug (31,6 ms contre 18,2 ms de PÉRIODE moyenne), avec un maximum de 221 ms contre 28 ms : ce résultat est contraire à l'attendu et doit être confirmé par de nouvelles mesures avant d'en tirer une conclusion.
@@ -31,9 +32,10 @@ Lecture :
   Personne ne touchait la souris pendant la mesure : le rayon était dessiné et testé contre les cinq meubles à chaque image,
   mais aucun meuble n'était porté. Le coût de l'interaction seule n'est pas isolé ; il faudrait une mesure sans le module,
   sur la même machine, pour le chiffrer.
-- Le 20/12 sur SUNSET, le rapport donne une médiane de 19,9 ms et un maximum isolé de 489,6 ms. La scène intègre aussi
-  le panneau et le son ; cette mesure ne permet pas d'isoler le coût de ces modules. La médiane reste au-dessus du budget
-  de 13,889 ms à 72 Hz.
+- Le 20/12, les mesures Debug et Release ont été prises sur SUNSET avec le même simulateur et les mêmes dimensions d'œil.
+  La Release est nettement plus lente que la Debug (médianes de 66,7 ms contre 19,4 ms), résultat inattendu à confirmer.
+  Dans les deux configurations, les modules panneau et son sont intégrés ; le journal confirme l'initialisation audio.
+  Le panneau a été vérifié visible dans les deux yeux. Les résultats restent au-dessus du budget de 13,889 ms à 72 Hz.
 
 ## Temps d'image avec le décor, et ce qui l'a fait baisser (19/12/2026)
 Machine THILT (GeForce GTX 1050, OpenGL 4.6), Release, 120 images d'échauffement puis 600 mesurées, tête figée par

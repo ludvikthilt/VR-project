@@ -25,18 +25,19 @@ Puis copier `Resources/NKRenderer/Shaders` et `Resources/NKRenderer/LUT` si le d
 ## Construire et lancer
 
 Le projet a été construit et lancé en **Debug** et en **Release**.
+`jenga run` lance le dernier binaire construit : après une modification du code, reconstruisez la configuration avant de lancer.
 
 Depuis le dossier `VR-project` du workspace Jenga :
 
     jenga info
     jenga build --config Debug
-    jenga run
+    jenga run --config Debug
 
 Pour la configuration **Release**: 
 
     jenga info
     jenga build --config Release
-    jenga run
+    jenga run --config Release
 
 Lancez toujours depuis ce dossier : NKRenderer cherche `Resources/NKRenderer/Shaders` relativement au dossier courant,
 et `mesures_image.txt` s'y écrit.
