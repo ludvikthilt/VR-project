@@ -81,6 +81,11 @@ se pose sur le meuble ou au sol sous lui, et suit le meuble qui le porte (D13).
 | `journal/<matricule>.md` | Le journal de bord de chaque membre |
 | `docs/TOUCHES.md` | Toutes les touches : regarder, se déplacer, saisir, régler, quitter (simulateur et casque) |
 | `docs/PIECE.md` | Plan coté, mètre virtuel, mobilier |
+| `src/piece/piece.cpp` | Chambre et point d'entrée NKXR |
+| `src/interaction/` | Interaction avec les meubles et téléportation (module de Ludovic) |
+| `src/panneau/` | Panneau d'aide dans l'espace |
+| `src/rendu/` | Décor, matériaux et éclairage |
+| `src/son/` | Son placé dans la pièce |
 | `VR-project/src/main.cpp` | La chambre aux cotes, la tête et les deux yeux, la mesure du temps d'image |
 | `VR-project/src/interaction/` | Viser, saisir, déplacer, tourner, poser les meubles ; téléportation (D7, D8, D9) |
 | `VR-project/src/rendu/` | Décor, couloir, jardin, aplats (D10, D15), lumières, matières texturées (D11, D14) |

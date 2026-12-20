@@ -22,6 +22,11 @@
 
 #include "NKXR/NKXR.h"
 
+#include "interaction/Interaction.hpp"
+#include "rendu/Decor.hpp"
+#include "panneau/Panneau.hpp"
+#include "son/Son.hpp"
+
 #include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
 #include <cstdlib>  // getenv
 #include <cstring>  // strcmp
@@ -57,7 +62,7 @@ namespace piece {
 // Meubles : fichiers .obj de Resources/Models. Positions = centre du DESSOUS du meuble, repere de la piece (m).
 // Vu depuis le depart (on regarde le mur du fond, -Z) : gauche = -X, droite = +X.
 // 'taille' = dimensions reelles du meuble (X largeur, Y hauteur, Z profondeur) ; le modele est mis a l'echelle dessus.
-// 'couleurs' = une couleur par materiau du .obj, dans l'ordre des "usemtl" du fichier.
+// 'couleurs' = une couleur par materiau du .obj, dans l'ordre des "usemtl" du fichier ; 'matieres' en regle l'aspect.
 struct Meuble {
 	const char *fichier;
 	float x, z;
@@ -65,29 +70,51 @@ struct Meuble {
 	float taille[3];
 	int nbParties;
 	NkVec3f couleurs[4];
+	rendu::Matiere matieres[4]; // une matiere par partie, dans le meme ordre que les couleurs (D11)
+	float dessus = 0.f;         // hauteur ou l'on pose un petit objet (plateau, couette, assise) ; 0 = rien ne s'y pose
+	bool petit = false;         // petit objet : pose SUR un meuble (et deplace avec lui) ou au sol (D13)
 };
 
 static const Meuble kMeubles[] = {
 	// armoire : 2,00 m de long, adossee au mur de GAUCHE, collee dans l'angle du fond, facade tournee vers le lit (+X, rotation 90)
 	{ "Resources/Models/armoire.obj", -piece::kLargeur / 2 + 0.275f, -piece::kLongueur / 2 + 1.00f, 90.f,
 	  { 2.00f, 2.00f, 0.55f }, 3,
-	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
+	  { NkVec3f{ 0.30f, 0.18f, 0.10f }, NkVec3f{ 0.48f, 0.31f, 0.18f }, NkVec3f{ 0.78f, 0.62f, 0.36f } }, // noyer, chene, laiton
+	  { rendu::Matiere::Bois, rendu::Matiere::Bois, rendu::Matiere::Metal }, 2.00f },
 	// lit : 1,50 m de large, extremite droite (contre le mur de droite), tete collee au mur de la porte (bois, matelas, drap, oreiller)
 	{ "Resources/Models/lit.obj", piece::kLargeur / 2 - 0.75f, piece::kLongueur / 2 - 0.95f, 180.f,
 	  { 1.50f, 0.95f, 1.90f }, 4,
-	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.88f, 0.88f, 0.90f }, NkVec3f{ 0.30f, 0.42f, 0.65f }, NkVec3f{ 0.96f, 0.96f, 0.98f } } },
+	  { NkVec3f{ 0.30f, 0.18f, 0.10f }, NkVec3f{ 0.90f, 0.89f, 0.86f }, NkVec3f{ 0.62f, 0.70f, 0.62f }, NkVec3f{ 0.95f, 0.94f, 0.90f } }, // noyer, matelas, couette vert sauge, oreiller
+	  { rendu::Matiere::Bois, rendu::Matiere::Literie, rendu::Matiere::Literie, rendu::Matiere::Literie }, 0.565f },
 	// table de chevet : a gauche du lit, contre le mur de la porte (bois, bois clair, poignee)
 	{ "Resources/Models/table_chevet.obj", piece::kLargeur / 2 - 1.50f - 0.22f, piece::kLongueur / 2 - 0.20f, 180.f,
 	  { 0.40f, 0.55f, 0.40f }, 3,
-	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.62f, 0.46f, 0.30f }, NkVec3f{ 0.70f, 0.70f, 0.72f } } },
+	  { NkVec3f{ 0.30f, 0.18f, 0.10f }, NkVec3f{ 0.48f, 0.31f, 0.18f }, NkVec3f{ 0.78f, 0.62f, 0.36f } },
+	  { rendu::Matiere::Bois, rendu::Matiere::Bois, rendu::Matiere::Metal }, 0.55f },
 	// chaise : contre le mur du fond (bois, tissu)
 	{ "Resources/Models/chaise.obj", 0.90f, -piece::kLongueur / 2 + 0.30f, 0.f,
 	  { 0.45f, 0.90f, 0.45f }, 2,
-	  { NkVec3f{ 0.45f, 0.30f, 0.18f }, NkVec3f{ 0.55f, 0.25f, 0.22f } } },
+	  { NkVec3f{ 0.42f, 0.27f, 0.15f }, NkVec3f{ 0.50f, 0.35f, 0.29f } }, // hetre fonce, assise en tissu
+	  { rendu::Matiere::Bois, rendu::Matiere::Tissu }, 0.475f },
 	// tapis : entre l'armoire et le lit, pose dans le sens de la longueur du mur (rotation 90), obstacle bas sur le trajet
 	{ "Resources/Models/tapis.obj", -0.50f, 0.50f, 90.f,
-	  { 1.20f, 0.012f, 0.80f }, 1,
-	  { NkVec3f{ 0.60f, 0.18f, 0.18f } } },
+	  { 1.20f, 0.012f, 0.80f }, 3,
+	  { NkVec3f{ 0.52f, 0.17f, 0.14f }, NkVec3f{ 0.80f, 0.68f, 0.48f }, NkVec3f{ 0.90f, 0.86f, 0.76f } }, // laine rouge, bordure, franges
+	  { rendu::Matiere::Laine, rendu::Matiere::Laine, rendu::Matiere::Tissu }, 0.012f },
+	// Petits objets (D13) : ils se saisissent comme les meubles et se posent sur la surface la plus haute sous eux.
+	// lampe de chevet et livre : sur la table de chevet ; plaid : plie au pied du lit (le pied est cote fenetre).
+	{ "Resources/Models/lampe_chevet.obj", -0.15f, piece::kLongueur / 2 - 0.15f, 0.f,
+	  { 0.24f, 0.42f, 0.24f }, 2,
+	  { NkVec3f{ 0.78f, 0.62f, 0.36f }, NkVec3f{ 0.95f, 0.91f, 0.82f } }, // laiton, abat-jour
+	  { rendu::Matiere::Metal, rendu::Matiere::Tissu }, 0.f, true },
+	{ "Resources/Models/livre.obj", -0.31f, piece::kLongueur / 2 - 0.26f, 0.f,
+	  { 0.16f, 0.035f, 0.22f }, 2,
+	  { NkVec3f{ 0.25f, 0.33f, 0.45f }, NkVec3f{ 0.93f, 0.90f, 0.80f } }, // couverture bleue, pages
+	  { rendu::Matiere::Tissu, rendu::Matiere::Platre }, 0.f, true },
+	{ "Resources/Models/plaid.obj", piece::kLargeur / 2 - 0.75f, -0.10f, 0.f,
+	  { 1.40f, 0.05f, 0.40f }, 2,
+	  { NkVec3f{ 0.62f, 0.33f, 0.24f }, NkVec3f{ 0.85f, 0.76f, 0.60f } }, // laine terracotta, ourlet
+	  { rendu::Matiere::Laine, rendu::Matiere::Tissu }, 0.f, true },
 };
 static const int kNbMeubles = int(sizeof(kMeubles) / sizeof(kMeubles[0]));
 
@@ -99,7 +126,8 @@ namespace {
 	// ---- Une boîte alignée sur les axes : centre + dimensions (mètres) ---------
 	// Le cube unitaire du MeshSystem a une demi-étendue de 0,5 : une échelle S
 	// donne un côté de S mètres EXACTEMENT. C'est ce qui rend les cotes justes.
-	void Boite(NkRender3D *r3d, NkMeshSystem *meshes, NkVec3f c, NkVec3f s, NkVec3f tint, bool ombre = true) {
+	void Boite(NkRender3D *r3d, NkMeshSystem *meshes, NkVec3f c, NkVec3f s, NkVec3f tint, bool ombre = true, float alpha = 1.f,
+			   rendu::Matiere matiere = rendu::Matiere::Platre) {
 		NkDrawCall3D dc;
 		dc.mesh = meshes->GetCube();
 		dc.transform = NkMat4f::Translate(c) * NkMat4f::Scale(s);
@@ -107,48 +135,77 @@ namespace {
 		dc.aabb = { { c.x - h.x, c.y - h.y, c.z - h.z }, { c.x + h.x, c.y + h.y, c.z + h.z } };
 		dc.castShadow = ombre;
 		dc.tint = tint;
+		dc.alpha = alpha;
+		if (alpha >= 1.f) rendu::PoserTexture(dc, matiere); // plafond en plâtre, murs en papier peint
 		dc.metallic = 0.f;
-		dc.roughness = 0.9f;
+		dc.roughness = alpha < 1.f ? 0.05f : 0.9f; // une vitre est lisse
 		r3d->Submit(dc);
+	}
+
+	// ---- Le rayon de visée : une baguette fine le long de l'axe -Z de la main ----
+	void Baguette(NkRender3D *r3d, NkMeshSystem *meshes, const nkxr::NkXrPose &main, const NkVec3f &decalage,
+				  float longueur, NkVec3f tint) {
+		const NkVec3f o = main.position + decalage;
+		const NkVec3f fin = o + nkxr::NkXrForward(main.orientation) * longueur;
+		NkDrawCall3D dc;
+		dc.mesh = meshes->GetCube();
+		dc.transform = NkMat4f::Translate((o + fin) * 0.5f) * main.orientation.ToMat4() * NkMat4f::Scale(NkVec3f(0.006f, 0.006f, longueur));
+		dc.aabb = { { math::NkMin(o.x, fin.x), math::NkMin(o.y, fin.y), math::NkMin(o.z, fin.z) },
+					{ math::NkMax(o.x, fin.x), math::NkMax(o.y, fin.y), math::NkMax(o.z, fin.z) } };
+		dc.castShadow = false;
+		dc.tint = tint;
+		dc.metallic = 0.f;
+		dc.roughness = 1.f;
+		r3d->Submit(dc);
+	}
+
+	// Nom court d'un meuble, tiré de son fichier : "Resources/Models/lit.obj" -> "lit".
+	void NomMeuble(const char *fichier, char *nom, int taille) {
+		const char *debut = strrchr(fichier, '/');
+		debut = debut ? debut + 1 : fichier;
+		int n = 0;
+		while (debut[n] && debut[n] != '.' && n < taille - 1) { nom[n] = debut[n]; ++n; }
+		nom[n] = 0;
 	}
 
 	// ---- La chambre vide, aux cotes de piece::* --------------------------------
 	void SoumettreChambre(NkRender3D *r3d, NkMeshSystem *meshes) {
 		using namespace piece;
 		const float W = kLargeur, L = kLongueur, H = kHauteur, e = kEpaisseurMur;
-		const NkVec3f mur{ 0.80f, 0.78f, 0.72f };
+		const NkVec3f mur{ 0.93f, 0.85f, 0.72f }; // papier peint crème chaud, rayé ton sur ton (D14)
 
-		// Sol : dessus à y = 0, donc centre à -épaisseur/2. Plafond sans ombre (sinon le soleil ne passe pas).
-		Boite(r3d, meshes, { 0.f, -0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.45f, 0.36f, 0.28f }, false);
-		Boite(r3d, meshes, { 0.f, H + 0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.92f, 0.92f, 0.92f }, false);
+		// Sol : le parquet (rendu::SoumettreDecor) a son dessus à y = 0 ; le plancher est dessous.
+		// Plafond AVEC ombre : le jour n'entre que par la fenêtre (rendu::AjouterLumieres).
+		Boite(r3d, meshes, { 0.f, -0.12f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.30f, 0.24f, 0.18f }, false);
+		Boite(r3d, meshes, { 0.f, H + 0.05f, 0.f }, { W + 2.f * e, 0.10f, L + 2.f * e }, { 0.94f, 0.94f, 0.93f });
 		// Murs gauche (-X) et droit (+X) pleins.
-		Boite(r3d, meshes, { -W * 0.5f - e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur);
-		Boite(r3d, meshes, {  W * 0.5f + e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur);
+		Boite(r3d, meshes, { -W * 0.5f - e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur, true, 1.f, rendu::Matiere::PapierPeint);
+		Boite(r3d, meshes, {  W * 0.5f + e * 0.5f, H * 0.5f, 0.f }, { e, H, L }, mur, true, 1.f, rendu::Matiere::PapierPeint);
 
 		// Mur du fond (-Z) avec la FENETRE au milieu (X = 0) : quatre morceaux, un cadre et une vitre.
 		const float zF = -L * 0.5f - e * 0.5f;
 		const float fl = kFenetreLargeur, fh = kFenetreHauteur, fa = kFenetreAllege;
 		const float xFg = -W * 0.5f - e, xFd = W * 0.5f + e;
-		Boite(r3d, meshes, { (xFg - fl * 0.5f) * 0.5f, H * 0.5f, zF }, { -fl * 0.5f - xFg, H, e }, mur);   // a gauche de la fenetre
-		Boite(r3d, meshes, { (xFd + fl * 0.5f) * 0.5f, H * 0.5f, zF }, { xFd - fl * 0.5f, H, e }, mur);    // a droite de la fenetre
-		Boite(r3d, meshes, { 0.f, fa * 0.5f, zF }, { fl, fa, e }, mur);                                      // sous la fenetre (allege)
-		Boite(r3d, meshes, { 0.f, (fa + fh + H) * 0.5f, zF }, { fl, H - fa - fh, e }, mur);                  // au-dessus (linteau)
+		Boite(r3d, meshes, { (xFg - fl * 0.5f) * 0.5f, H * 0.5f, zF }, { -fl * 0.5f - xFg, H, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);   // a gauche de la fenetre
+		Boite(r3d, meshes, { (xFd + fl * 0.5f) * 0.5f, H * 0.5f, zF }, { xFd - fl * 0.5f, H, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);    // a droite de la fenetre
+		Boite(r3d, meshes, { 0.f, fa * 0.5f, zF }, { fl, fa, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);                                      // sous la fenetre (allege)
+		Boite(r3d, meshes, { 0.f, (fa + fh + H) * 0.5f, zF }, { fl, H - fa - fh, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);                  // au-dessus (linteau)
 		const NkVec3f cadre{ 0.93f, 0.93f, 0.93f };
 		Boite(r3d, meshes, { 0.f, fa + 0.02f, zF }, { fl, 0.04f, 0.12f }, cadre, false);                      // cadre : bas
 		Boite(r3d, meshes, { 0.f, fa + fh - 0.02f, zF }, { fl, 0.04f, 0.12f }, cadre, false);                 // cadre : haut
 		Boite(r3d, meshes, { -fl * 0.5f + 0.02f, fa + fh * 0.5f, zF }, { 0.04f, fh, 0.12f }, cadre, false);   // cadre : gauche
 		Boite(r3d, meshes, {  fl * 0.5f - 0.02f, fa + fh * 0.5f, zF }, { 0.04f, fh, 0.12f }, cadre, false);   // cadre : droite
-		Boite(r3d, meshes, { 0.f, fa + fh * 0.5f, zF }, { fl - 0.08f, fh - 0.08f, 0.01f }, { 0.60f, 0.78f, 0.95f }, false); // vitre
+		Boite(r3d, meshes, { 0.f, fa + fh * 0.5f, zF }, { fl - 0.08f, fh - 0.08f, 0.01f }, { 0.80f, 0.90f, 0.95f }, false, 0.18f); // vitre
 
 		// Mur d'entrée (+Z) avec l'ouverture de la porte : trois morceaux.
 		const float zE = L * 0.5f + e * 0.5f;
 		const float pG = kPorteCentreX - kPorteLargeur * 0.5f;
 		const float pD = kPorteCentreX + kPorteLargeur * 0.5f;
 		const float xG0 = -W * 0.5f - e, xD1 = W * 0.5f + e;
-		Boite(r3d, meshes, { (xG0 + pG) * 0.5f, H * 0.5f, zE }, { pG - xG0, H, e }, mur);  // à gauche de la porte
-		Boite(r3d, meshes, { (pD + xD1) * 0.5f, H * 0.5f, zE }, { xD1 - pD, H, e }, mur);  // à droite de la porte
+		Boite(r3d, meshes, { (xG0 + pG) * 0.5f, H * 0.5f, zE }, { pG - xG0, H, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);  // à gauche de la porte
+		Boite(r3d, meshes, { (pD + xD1) * 0.5f, H * 0.5f, zE }, { xD1 - pD, H, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);  // à droite de la porte
 		Boite(r3d, meshes, { kPorteCentreX, (kPorteHauteur + H) * 0.5f, zE },
-			  { kPorteLargeur, H - kPorteHauteur, e }, mur);                               // linteau
+			  { kPorteLargeur, H - kPorteHauteur, e }, mur, true, 1.f, rendu::Matiere::PapierPeint);                               // linteau
 	}
 
 	// ---- Caméra NKRenderer depuis une vue XR (FOV asymétrique consommé tel quel)
@@ -275,6 +332,18 @@ int nkmain(const NkEntryState &state) {
 	nkxr::NkXrSession *xrSession = nkxr::NkXrSession::Create(xrDesc);
 	if (!xrSession) { logger.Error("[ChambreVR] Session XR KO"); return 4; }
 
+	// Actions d'interaction (S3) : déclarées par INTENTION, le backend les lie au matériel.
+	// Simulateur : clic droit = saisir, clic gauche = se téléporter, flèches haut/bas = rapprocher/éloigner,
+	// J/L = tourner d'un quart de tour. Casque : grip, gâchette, stick gauche, stick droit.
+	nkxr::NkXrActionSet actions;
+	const nkxr::NkXrActionHandle aSaisir = actions.CreateAction({ "saisir", nkxr::NkXrActionType::NK_XR_ACTION_BOOL, nkxr::NkXrActionUsage::NK_XR_USAGE_GRAB });
+	const nkxr::NkXrActionHandle aTeleporter = actions.CreateAction({ "teleporter", nkxr::NkXrActionType::NK_XR_ACTION_BOOL, nkxr::NkXrActionUsage::NK_XR_USAGE_SELECT });
+	const nkxr::NkXrActionHandle aViser = actions.CreateAction({ "viser", nkxr::NkXrActionType::NK_XR_ACTION_POSE, nkxr::NkXrActionUsage::NK_XR_USAGE_AIM_POSE });
+	const nkxr::NkXrActionHandle aPousser = actions.CreateAction({ "pousser", nkxr::NkXrActionType::NK_XR_ACTION_VEC2, nkxr::NkXrActionUsage::NK_XR_USAGE_MOVE });
+	const nkxr::NkXrActionHandle aTourner = actions.CreateAction({ "tourner", nkxr::NkXrActionType::NK_XR_ACTION_VEC2, nkxr::NkXrActionUsage::NK_XR_USAGE_MOVE_RIGHT });
+	const nkxr::NkXrActionHandle aVibrer = actions.CreateAction({ "vibrer", nkxr::NkXrActionType::NK_XR_ACTION_HAPTIC, nkxr::NkXrActionUsage::NK_XR_USAGE_HAPTIC });
+	if (!xrSession->AttachActionSet(actions)) logger.Error("[ChambreVR] Actions d'interaction non attachees");
+
 	NkDeviceInitInfo devInfo{};
 	devInfo.surface = window.GetSurfaceDesc();
 	devInfo.width = (uint32)window.GetSize().width;
@@ -330,13 +399,32 @@ int nkmain(const NkEntryState &state) {
 		cfgEye.Disable(NK_SS_RENDER2D);
 		cfgEye.Disable(NK_SS_TEXT);
 		cfgEye.Disable(NK_SS_OVERLAY);
+		cfgEye.Disable(NK_SS_VFX);        // ni particules ni décalques
+		cfgEye.Disable(NK_SS_ANIMATION);  // ni squelettes ni morphes
 		cfgEye.Enable(NK_SS_OFFSCREEN);
+		// Rendu : pas d'occlusion ambiante écran — à 640 px par œil elle dessinait des taches sombres granuleuses le
+		// long des arêtes ; les ombres du soleil et les cartes de relief font ce travail. Bloom réservé aux vraies
+		// sources lumineuses (fenêtre au soleil, abat-jour) pour ne pas délaver la chambre.
+		cfgEye.postProcess.ssao = false;
+		// Étalonnage : un peu plus de contraste et de couleur, sinon les tons moyens restent délavés après l'ACES.
+		cfgEye.postProcess.colorGrading = true;
+		cfgEye.postProcess.contrast = 1.12f;
+		cfgEye.postProcess.saturation = 1.18f;
+		// Ombres : la carte du soleil couvre 20 m (la chambre et ses abords) au lieu de 200 : des ombres nettes.
+		cfgEye.shadow.maxDistance = 20.f;
+		cfgEye.shadow.cascadeCount = 1;   // une seule cascade : la pièce entière tient dans 20 m (4 = 4 passes d'ombre par œil)
+		cfgEye.shadow.resolution = 1024;  // sur 20 m : ~2 cm par texel, assez pour une chambre
+		cfgEye.shadow.pcss = false;       // PCF 3x3 : 16 échantillons de PCSS par pixel et par œil coûtaient trop (MESURES)
+		cfgEye.postProcess.bloomThreshold = 1.6f;
+		cfgEye.postProcess.bloomStrength = 0.35f;
 		rEye[e] = NkRenderer::Create(device, cfgEye);
 		if (!rEye[e]) { logger.Errorf("[ChambreVR] Renderer oeil %u KO\n", e); return 6; }
 		rEye[e]->SetRenderSizeOverride(eyeW, eyeH);
 		rEye[e]->SetFinalColorTarget(rMain->GetTextures()->GetRHIHandle(eyeTargets[e]->GetColorResult()));
-		rEye[e]->SetBackgroundColor({ 0.05f, 0.06f, 0.09f, 1.f });
+		rEye[e]->SetBackgroundColor({ 0.50f, 0.67f, 0.88f, 1.f }); // le ciel, vu par la fenêtre
 		if (auto *shadow = rEye[e]->GetShadow()) { shadow->GetConfig().autoFitDirectional = true; }
+		// Contour doré autour du meuble visé ou tenu : on le voit quelle que soit sa couleur.
+		rEye[e]->GetRender3D()->SetSelectionOutline(true, { 1.f, 0.78f, 0.25f, 1.f }, 3.f);
 
 		nkxr::NkXrSwapchainDesc sc;
 		sc.width = eyeW; sc.height = eyeH; sc.imageCount = 1;
@@ -373,7 +461,24 @@ int nkmain(const NkEntryState &state) {
 		logger.Infof("[ChambreVR] Meuble charge : %s (modele %.2f x %.2f x %.2f m)\n", kMeubles[i].fichier, tx, ty, tz);
 	}
 
-	// ── 4) Événements : Échap = sortie propre, PgUp/PgDn = écart interpupillaire ─
+	// ── 3c) Les meubles deviennent saisissables : leur place vit désormais ici, kMeubles est la place de départ ─
+	interaction::Objet objets[kNbMeubles];
+	for (int i = 0; i < kNbMeubles; ++i) {
+		const Meuble &m = kMeubles[i];
+		objets[i].x = m.x;
+		objets[i].z = m.z;
+		objets[i].quarts = (int(m.rotationY / 90.f + 0.5f) % 4 + 4) % 4;
+		objets[i].largeur = m.taille[0];
+		objets[i].hauteur = meubleOk[i] ? m.taille[1] : 0.f; // un meuble non chargé n'est pas visable
+		objets[i].profondeur = m.taille[2];
+		objets[i].bas = !m.petit && m.taille[1] < 0.05f;     // le tapis (pas le livre, qui est un petit objet)
+		objets[i].dessus = m.dessus;
+		objets[i].petit = m.petit;
+		if (!meubleOk[i]) { objets[i].largeur = 0.f; objets[i].profondeur = 0.f; }
+	}
+	interaction::Manipulateur manip(objets, kNbMeubles, piece::kLargeur, piece::kLongueur);
+
+	// ── 4) Événements : Échap = sortie propre, PgUp/PgDn = écart interpupillaire, R = meubles à leur place de départ ─
 	bool running = true;
 	float32 ipd = xrDesc.ipdMeters; // l'écart RÉEL appliqué aux yeux (réglable en direct)
 	NkEventSystem &events = NkEvents();
@@ -383,18 +488,38 @@ int nkmain(const NkEntryState &state) {
 		if (k == NkKey::NK_ESCAPE) { xrSession->RequestExit(); }
 		if (k == NkKey::NK_PAGE_UP)   { ipd = math::NkClamp(ipd + 0.001f, 0.050f, 0.075f); }
 		if (k == NkKey::NK_PAGE_DOWN) { ipd = math::NkClamp(ipd - 0.001f, 0.050f, 0.075f); }
+		if (k == NkKey::NK_R) { manip.Reinitialiser(); }
 	});
 	window.ShowMouse(false);
 	window.ClipMouseToClient(true);
 
+	// Les cotes passées au décor et aux lumières (source unique : namespace piece, D1).
+	const rendu::Cotes cotes{ piece::kLargeur, piece::kLongueur, piece::kHauteur, piece::kEpaisseurMur,
+							  piece::kPorteCentreX, piece::kPorteLargeur, piece::kPorteHauteur,
+							  piece::kFenetreLargeur, piece::kFenetreHauteur, piece::kFenetreAllege };
+
+	// Textures et matériaux : une fois par œil (chaque œil a son renderer).
+	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
+		if (!rendu::ChargerMateriaux(rEye[e], int(e))) logger.Error("[ChambreVR] Textures incompletes : rendu sans grain ni relief");
+	}
+
 	// ── 5) Boucle ────────────────────────────────────────────────────────────────
+	// Le son place (module son/) : un tic-tac de reveil sur la table de chevet. Sans sortie audio, la scene continue sans son.
+	son::SonPlace sonTable;
+	sonTable.Demarrer();
+	NkMat4f vpOeil[nkxr::NK_XR_EYE_COUNT];   // matrice vue-projection de chaque oeil, pour le panneau (module panneau/)
+
 	nkxr::NkXrSpace stage(nkxr::NkXrSpaceType::NK_XR_SPACE_STAGE);
 	bool sessionRunning = false;
 	bool rapportEcrit = false;
 	uint64 frameIdx = 0, dernierDebut = 0;
 	float32 dernierTravailMs = 0.f, dernierePeriodeMs = 0.f;
 	// On démarre près de la porte, face au fond : le viewer est DÉCALÉ, le tracking reste la vérité.
-	const NkVec3f worldOffset(0.f, 0.f, piece::kLongueur * 0.5f - 0.9f);
+	// La téléportation déplace ce décalage (jamais le tracking).
+	NkVec3f worldOffset(0.f, 0.f, piece::kLongueur * 0.5f - 0.9f);
+	nkxr::NkXrPose mainDroite;
+	bool mainOk = false;
+	float tournerAvant = 0.f;  // pour ne tourner qu'une fois par appui sur J / L
 
 	while (running && window.IsOpen()) {
 		events.PollEvents();
@@ -430,12 +555,51 @@ int nkmain(const NkEntryState &state) {
 			views[0].position = centre - droite * (ipd * 0.5f);
 			views[1].position = centre + droite * (ipd * 0.5f);
 
+			// Le son place : les oreilles suivent la tete ; le reveil suit la table de chevet (meuble n°2), meme deplacee.
+			{
+				const interaction::Objet &table = objets[2];
+				sonTable.MettreAJour(centre + worldOffset, nkxr::NkXrForward(views[0].orientation),
+									 nkxr::NkXrUp(views[0].orientation), NkVec3f(table.x, table.y + 0.65f, table.z));
+			}
+
 			static bool dit = false; // une fois : ce que dit VRAIMENT chaque œil
 			if (!dit) {
 				dit = true;
 				const NkVec3f d = views[1].position - views[0].position;
 				logger.Infof("[ChambreVR] Ecart des yeux : %.1f mm | hauteur des yeux : %.3f m\n",
 							 1000.f * math::NkSqrt(d.x * d.x + d.y * d.y + d.z * d.z), centre.y);
+			}
+
+			// ── Interaction (S3) : viser, saisir / poser, tourner, se téléporter ──
+			xrSession->SyncActions();
+			nkxr::NkXrActionStateBool sSaisir, sTeleporter;
+			nkxr::NkXrActionStateVec2 sPousser, sTourner;
+			xrSession->GetActionStateBool(aSaisir, sSaisir);
+			xrSession->GetActionStateBool(aTeleporter, sTeleporter);
+			xrSession->GetActionStateVec2(aPousser, sPousser);
+			xrSession->GetActionStateVec2(aTourner, sTourner);
+			mainOk = xrSession->LocateActionPose(aViser, stage, frameState.predictedDisplayTime, mainDroite);
+			if (mainOk) {
+				// Le rayon part de la main, dans le repère de la PIÈCE (tracking + décalage du viewer).
+				interaction::Rayon rayon{ mainDroite.position + worldOffset, nkxr::NkXrForward(mainDroite.orientation) };
+				int tourner = 0;
+				if (sTourner.current.x > 0.5f && tournerAvant <= 0.5f) tourner = -1;  // L : quart de tour à droite
+				if (sTourner.current.x < -0.5f && tournerAvant >= -0.5f) tourner = 1; // J : quart de tour à gauche
+				tournerAvant = sTourner.current.x;
+				const float dt = math::NkClamp(dernierePeriodeMs * 0.001f, 0.f, 0.1f);
+
+				const int tenuAvant = manip.Tenu();
+				manip.MettreAJour(rayon, sSaisir.current, tourner, sPousser.current.y, dt);
+				if (manip.Tenu() != tenuAvant) xrSession->ApplyHaptic(aVibrer, 0.6f, 0.05f); // prise ou pose : un petit retour
+
+				if (sTeleporter.changed && sTeleporter.current && manip.Tenu() < 0) {
+					NkVec3f dest;
+					if (manip.Teleportation(rayon, dest)) {
+						// La tête (centre des deux yeux) arrive au-dessus du point visé ; sa hauteur ne change pas.
+						worldOffset.x = dest.x - centre.x;
+						worldOffset.z = dest.z - centre.z;
+					}
+				}
 			}
 		}
 
@@ -452,35 +616,47 @@ int nkmain(const NkEntryState &state) {
 
 				NkSceneContext sctx;
 				sctx.camera = CameraFromXrView(views[e], worldOffset);
+				vpOeil[e] = sctx.camera.GetViewProj();
 				sctx.time = float32(frameIdx) / 72.f;
-				r3d->SetIBLStrength(0.35f);
-				NkLightDesc sun;
-				sun.type = NkLightType::NK_DIRECTIONAL;
-				sun.direction = { -0.3f, -1.f, -0.2f };
-				sun.color = { 1.f, 0.95f, 0.85f };
-				sun.intensity = 2.5f;
-				sun.castShadow = true;
-				sun.shadowStatic = false;
-				sctx.lights.PushBack(sun);
+				// Ambiance : la lumière renvoyée par les murs clairs, légèrement chaude (pas d'illumination globale).
+				r3d->SetIBLStrength(0.20f); // moins d'ambiance blanche : des couleurs moins délavées, plus de contraste
+				r3d->SetIBLColor({ 1.0f, 0.95f, 0.88f });
+				rendu::AjouterLumieres(sctx, cotes, true);
 
 				r3d->BeginScene(sctx);
+				rendu::ChoisirOeil(int(e)); // les matériaux et le parquet de CET œil
 				SoumettreChambre(r3d, r->GetMeshSystem());
+				rendu::SoumettreDecor(r3d, r->GetMeshSystem(), cotes);
 				for (int i = 0; i < kNbMeubles; ++i) {
 					if (!meubleOk[i]) continue;
 					const Meuble &m = kMeubles[i];
-					const float rad = m.rotationY * 0.0174532925f;
+					const interaction::Objet &o = objets[i]; // la place ACTUELLE (le meuble a pu être déplacé)
+					const float rad = interaction::RotationDegres(o) * 0.0174532925f;
 					const float rayon = 0.5f * math::NkSqrt(m.taille[0] * m.taille[0] + m.taille[2] * m.taille[2]);
 
 					NkDrawCall3D dc;
 					dc.mesh = meubleMesh[i][e];
-					dc.transform = NkMat4f::Translate(NkVec3f(m.x, 0.f, m.z)) * NkMat4f::RotationY(NkAngle::FromRad(rad)) * NkMat4f::Scale(meubleEchelle[i]);
-					dc.aabb = { { m.x - rayon, 0.f, m.z - rayon }, { m.x + rayon, m.taille[1], m.z + rayon } };
-					dc.roughness = 0.8f;
+					dc.transform = NkMat4f::Translate(NkVec3f(o.x, o.y, o.z)) * NkMat4f::RotationY(NkAngle::FromRad(rad)) * NkMat4f::Scale(meubleEchelle[i]);
+					dc.aabb = { { o.x - rayon, o.y, o.z - rayon }, { o.x + rayon, o.y + m.taille[1], o.z + rayon } };
+					// Retour visuel : visé = contour doré ; tenu = contour et teinte verte ; place refusée = rouge.
+					const bool tenu = (i == manip.Tenu()), vise = (i == manip.Vise());
+					const NkVec3f vers = (tenu && manip.Refuse()) ? NkVec3f(0.95f, 0.15f, 0.10f) : NkVec3f(0.25f, 0.90f, 0.35f);
+					const float melange = tenu ? 0.30f : 0.f;
 					for (int p = 0; p < m.nbParties; ++p) {
 						dc.subMeshIdx = (uint32)p;       // une partie du meuble à la fois
-						dc.tint = m.couleurs[p];
+						dc.tint = m.couleurs[p] * (1.f - melange) + vers * melange;
+						dc.metallic = 0.f; dc.clearcoat = 0.f; dc.subsurface = 0.f;
+						rendu::AppliquerMatiere(dc, m.matieres[p]);
 						r3d->Submit(dc);
+						if (tenu || vise) r3d->SubmitSelection(dc, true); // silhouette détourée (passe de sélection du moteur)
 					}
+				}
+				// Le rayon de la main et le point visé.
+				if (mainOk) {
+					const NkVec3f couleurRayon = manip.Tenu() >= 0 ? NkVec3f(0.25f, 0.90f, 0.35f) : NkVec3f(0.20f, 0.70f, 1.00f);
+					Baguette(r3d, r->GetMeshSystem(), mainDroite, worldOffset, manip.LongueurRayon(), couleurRayon);
+					if (manip.Touche())
+						Boite(r3d, r->GetMeshSystem(), manip.PointVise(), { 0.03f, 0.03f, 0.03f }, couleurRayon, false);
 				}
 				if (auto *graph = r->GetRenderGraph()) graph->Execute(cmd);
 				eyeSwapchains[e]->ReleaseImage();
@@ -498,6 +674,9 @@ int nkmain(const NkEntryState &state) {
 				r2d->DrawImage(eyeTargets[0]->GetColorResult(), { 0.f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
 				r2d->DrawImage(eyeTargets[1]->GetColorResult(), { float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
 				r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
+				// Le panneau lisible dans l'espace (module panneau/), projete avec la matrice de chaque oeil.
+				panneau::Dessiner(rMain, vpOeil[0], 0.f, float32(W) * 0.5f, float32(H));
+				panneau::Dessiner(rMain, vpOeil[1], float32(W) * 0.5f, float32(W) * 0.5f, float32(H));
 				char ligne[160];
 				snprintf(ligne, sizeof(ligne), "Ecart des yeux : %.1f mm (PgUp/PgDn)", ipd * 1000.f);
 				overlay->DrawText({ 12.f, 20.f }, ligne);
@@ -507,6 +686,18 @@ int nkmain(const NkEntryState &state) {
 				snprintf(ligne, sizeof(ligne), "Image : periode %.2f ms | travail %.2f ms | mesures %d/%d",
 						 dernierePeriodeMs, dernierTravailMs, gN, kEchantillons);
 				overlay->DrawText({ 12.f, 60.f }, ligne);
+				char nom[32] = "rien";
+				if (manip.Vise() >= 0) NomMeuble(kMeubles[manip.Vise()].fichier, nom, sizeof(nom));
+				if (manip.Tenu() >= 0) {
+					const interaction::Objet &o = objets[manip.Tenu()];
+					snprintf(ligne, sizeof(ligne), "Tenu : %s en (%.2f ; %.2f) m, %.0f deg%s", nom, o.x, o.z,
+							 interaction::RotationDegres(o), manip.Refuse() ? " | place prise" : "");
+				} else {
+					snprintf(ligne, sizeof(ligne), "Vise : %s", nom);
+				}
+				overlay->DrawText({ 12.f, 80.f }, ligne);
+				overlay->DrawText({ 12.f, 100.f }, "Clic droit maintenu : saisir | Fleches haut/bas : eloigner/rapprocher | J/L : tourner");
+				overlay->DrawText({ 12.f, 120.f }, "Clic gauche au sol : se teleporter | R : meubles a leur place de depart");
 				overlay->EndOverlay();
 			}
 			rMain->Present();
@@ -545,7 +736,9 @@ int nkmain(const NkEntryState &state) {
 	}
 
 	// ── 6) Fermeture propre, dans le sens inverse de l'ouverture ─────────────────
+	sonTable.Arreter();
 	device->WaitIdle();
+	rendu::LibererMateriaux(); // avant les renderers qui portent leurs instances
 	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
 		if (eyeSwapchains[e]) xrSession->DestroySwapchain(eyeSwapchains[e]);
 		NkRenderer::Destroy(rEye[e]);
