@@ -255,3 +255,24 @@ Format : le problème, deux options, le choix, la raison.
 - **Raison** : −11 ms sans rien enlever de ce qu'on voit, les ombres utiles (meubles, murs, fenêtre) restent. Le reste de
   l'écart au budget tient à l'architecture (un renderer complet par œil, 15,8 ms à vide) : c'est une décision d'équipe,
   à prendre avec Siméon (S1).
+
+---
+
+## D17 — S3 — Comment rendre les commandes lisibles en VR ?
+- **Décidé par** : NOUHOUM NZOUPE Siméon (23P001)
+- **Problème** : les commandes doivent rester lisibles dans le simulateur stéréoscopique et être présentes dans les deux yeux.
+- **Option A** : dessiner le texte comme un objet 3D de la scène, susceptible d'être masqué par les meubles.
+- **Option B** : ancrer un panneau de taille réelle dans la pièce, puis projeter ses coins et son texte séparément pour
+  chaque œil avec la matrice vue-projection correspondante.
+- **Choix** : B, dans `src/panneau/`. Le panneau est dessiné dans l'overlay après les images des yeux.
+- **Raison** : conserver la parallaxe stéréoscopique du panneau sans qu'un meuble puisse masquer les consignes.
+
+---
+
+## D18 — S3 — Comment ajouter un son placé sans fichier audio externe ?
+- **Décidé par** : NOUHOUM NZOUPE Siméon (23P001)
+- **Problème** : rendre le son de la chambre localisable sans ajouter d'enregistrement externe.
+- **Option A** : charger un fichier audio préenregistré.
+- **Option B** : synthétiser deux notes courtes avec NKAudio et les alterner pour former un tic-tac placé.
+- **Choix** : B, dans `src/son/`. L'écouteur suit la tête et la source suit la table de chevet déplacée.
+- **Raison** : aucun fichier externe à fournir ; si l'initialisation audio échoue, l'application continue sans son.

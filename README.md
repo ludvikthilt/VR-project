@@ -80,6 +80,8 @@ se pose sur le meuble ou au sol sous lui, et suit le meuble qui le porte (D13).
 | `VR-project/src/main.cpp` | La chambre aux cotes, la tête et les deux yeux, la mesure du temps d'image |
 | `VR-project/src/interaction/` | Viser, saisir, déplacer, tourner, poser les meubles ; téléportation (D7, D8, D9) |
 | `VR-project/src/rendu/` | Décor, couloir, jardin, aplats (D10, D15), lumières, matières texturées (D11, D14) |
+| `VR-project/src/panneau/` | Panneau d'aide ancré dans la pièce et projeté par œil |
+| `VR-project/src/son/` | Tic-tac synthétisé et son placé, lié à la position de la tête et de la table de chevet |
 | `generer_textures.py`, `VR-project/Resources/Textures/` | Les textures de détail calculées (D14) : `python generer_textures.py` les régénère (PIL et numpy) |
 | `VR-project/Resources/Models/` | Les cinq meubles `.obj` et leurs `.mtl` |
 | `generer_meubles.py` | Le programme qui produit les cinq meubles détaillés et les trois petits objets (écrit par Claude, D12, D13) : `python generer_meubles.py` les régénère dans `Resources/Models` |

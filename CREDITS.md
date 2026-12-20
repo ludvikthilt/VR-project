@@ -17,7 +17,9 @@ pas utilisés (compilés avec libc++, voir D2).
 ## Code
 | Fichier | Source | Ce que nous avons changé |
 |---|---|---|
-| `VR-project/src/main.cpp` | Adapté de `Applications/NKXRDemo/src/NKXRDemo/main.cpp` (dépôt Rihen-Universe/Nkentseu) ; rédigé avec l'aide de Claude (Anthropic) | Seul le chemin « simulateur » est conservé. Ajouts : la chambre aux cotes mesurées (sol, plafond, murs, porte collée au mur, fenêtre), les cinq meubles chargés depuis `Resources/Models` (tableau `kMeubles`), l'écart des yeux réglable (PgUp / PgDn), la mesure du temps d'image (période et travail, 120 images d'échauffement puis 600 mesurées) avec la configuration lue dans le chemin de l'exécutable, le choix du backend par `VR_BACKEND` (OpenGL par défaut), le retournement de l'image des yeux sous OpenGL |
+| `VR-project/src/main.cpp` | Adapté de `Applications/NKXRDemo/src/NKXRDemo/main.cpp` (dépôt Rihen-Universe/Nkentseu) ; rédigé avec l'aide de Claude (Anthropic) | Seul le chemin « simulateur » est conservé. Ajouts : la chambre aux cotes mesurées, les meubles, l'écart des yeux réglable, les mesures de temps d'image, le backend `VR_BACKEND` et le retournement OpenGL ; intégration des modules interaction, rendu, panneau et son |
+| `VR-project/src/panneau/Panneau.hpp`, `Panneau.cpp` | Développés par NOUHOUM NZOUPE Siméon (23P001) | Panneau d'aide ancré dans la pièce et projeté séparément pour chaque œil |
+| `VR-project/src/son/Son.hpp`, `Son.cpp` | Développés par NOUHOUM NZOUPE Siméon (23P001) | Tic-tac synthétisé et placé dans la pièce ; la source suit la table de chevet et l'écouteur suit la tête |
 
 
 
