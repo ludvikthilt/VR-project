@@ -50,6 +50,8 @@ Par défaut : **OpenGL**, le seul qui rende la scène avec nos kits (voir D3).
     jenga run
 
 ### Commandes dans le simulateur
+La liste complète, avec les équivalents sur casque, est dans `docs/TOUCHES.md`.
+
 | Touche | Action |
 |---|---|
 | Souris | Tourner la tête |
@@ -76,6 +78,7 @@ se pose sur le meuble ou au sol sous lui, et suit le meuble qui le porte (D13).
 | `MESURES.md` | Chaque chiffre avec sa machine, sa méthode et sa date |
 | `CREDITS.md` | Tout ce que l'équipe n'a pas fait elle-même |
 | `journal/<matricule>.md` | Le journal de bord de chaque membre |
+| `docs/TOUCHES.md` | Toutes les touches : regarder, se déplacer, saisir, régler, quitter (simulateur et casque) |
 | `docs/PIECE.md` | Plan coté, mètre virtuel, mobilier |
 | `VR-project/src/main.cpp` | La chambre aux cotes, la tête et les deux yeux, la mesure du temps d'image |
 | `VR-project/src/interaction/` | Viser, saisir, déplacer, tourner, poser les meubles ; téléportation (D7, D8, D9) |
