@@ -17,15 +17,15 @@ pas utilisés (compilés avec libc++, voir D2).
 ## Code
 | Fichier | Source | Ce que nous avons changé |
 |---|---|---|
-| `VR-project/src/main.cpp` | Adapté de `Applications/NKXRDemo/src/NKXRDemo/main.cpp` (dépôt Rihen-Universe/Nkentseu) ; rédigé avec l'aide de Claude (Anthropic) | Seul le chemin « simulateur » est conservé. Ajouts : la chambre aux cotes mesurées, les meubles, l'écart des yeux réglable, les mesures de temps d'image, le backend `VR_BACKEND` et le retournement OpenGL ; intégration des modules interaction, rendu, panneau et son |
-| `VR-project/src/panneau/Panneau.hpp`, `Panneau.cpp` | Développés par NOUHOUM NZOUPE Siméon (23P001) | Panneau d'aide ancré dans la pièce et projeté séparément pour chaque œil |
-| `VR-project/src/son/Son.hpp`, `Son.cpp` | Développés par NOUHOUM NZOUPE Siméon (23P001) | Tic-tac synthétisé et placé dans la pièce ; la source suit la table de chevet et l'écouteur suit la tête |
+| `src/piece/piece.cpp` | Adapté de `Applications/NKXRDemo/src/NKXRDemo/main.cpp` (dépôt Rihen-Universe/Nkentseu) ; rédigé avec l'aide de Claude (Anthropic) | Simulateur, chambre aux cotes mesurées, meubles, IPD réglable, mesures de temps d'image, backend `VR_BACKEND`, composition OpenGL ; intégration des modules |
+| `src/panneau/Panneau.hpp`, `Panneau.cpp` | Développés par NOUHOUM NZOUPE Siméon (23P001) | Panneau d'aide ancré dans la pièce et projeté séparément pour chaque œil ; mesures de hauteur de police à l'écran |
+| `src/son/Son.hpp`, `Son.cpp` | Développés par NOUHOUM NZOUPE Siméon (23P001) | Tic-tac synthétisé et placé dans la pièce ; la source suit la table de chevet et l'écouteur suit la tête |
 
 
 
 | `generer_textures.py` et `VR-project/Resources/Textures/*.png` | Programme écrit par Claude (Anthropic) à la demande de l'équipe ; les images sont CALCULÉES (bruit filtré, sinus), aucune image externe | Textures de détail : bois, tissu, coton, laine, plâtre, métal, papier peint (D14), façade de l'aplat d'horizon (D15) |
-| `VR-project/src/rendu/Materiaux.hpp`, `Materiaux.cpp` | Écrits pour le projet avec l'aide de Claude (Anthropic), à la demande de Ludovic (23P003) ; l'usage de `NkMaterial` suit `Applications/Sandbox/src/Demo/Demo4_Materials.cpp` du dépôt Nkentseu | Un matériau PBR texturé par matière et par œil (D14) |
-| `VR-project/src/rendu/Decor.hpp`, `Decor.cpp` | Écrits pour le projet avec l'aide de Claude (Anthropic), à la demande de Ludovic (23P003) | Module entier (S3) : parquet, plinthes, porte, couloir et ses aplats (D15), fenêtre, jardin et aplat d'horizon, plafonnier, interrupteur, prise, lumières (D10) ; matières des meubles et accessoires (plaid, lampe de chevet, livre) (D11). Dans `main.cpp` : plafond qui porte ombre, vitre transparente, ciel en couleur de fond, réglages SSAO et bloom ; colonne `matieres` et nouvelles couleurs dans `kMeubles` ; petits objets (`dessus`, `petit`), contour de sélection, murs en papier peint, SSAO désactivé (D13, D14) |
+| `src/rendu/Materiaux.hpp`, `Materiaux.cpp` | Écrits pour le projet avec l'aide de Claude (Anthropic), à la demande de Ludovic (23P003) ; l'usage de `NkMaterial` suit `Applications/Sandbox/src/Demo/Demo4_Materials.cpp` du dépôt Nkentseu | Un matériau PBR texturé par matière et par œil (D14) |
+| `src/rendu/Decor.hpp`, `Decor.cpp` | Écrits pour le projet avec l'aide de Claude (Anthropic), à la demande de Ludovic (23P003) | Module entier (S3) : parquet, plinthes, porte, couloir, fenêtre, jardin, lumières, matières des meubles et accessoires ; intégration des ombres, matériaux, objets saisissables, murs texturés et réglages de rendu (D10 à D15) |
 
 ## Modèles 3D (S2)
 | Fichier | Source | Remarque |

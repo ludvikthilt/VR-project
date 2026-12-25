@@ -8,6 +8,12 @@
 
 namespace panneau {
 
+	constexpr float kCentreX = 0.00f;
+	constexpr float kCentreY = 1.35f;
+	constexpr float kCentreZ = -0.35f;
+	constexpr float kLargeur = 1.10f;
+	constexpr float kHauteur = 0.60f;
+
 	// Centre du panneau (repere de la piece, en metres) et taille reelle.
 	void Placer(float x, float y, float z, float largeur, float hauteur);
 
@@ -16,7 +22,7 @@ namespace panneau {
 
 	// Dessine le panneau pour UN oeil : 'vueProjection' est la matrice vue-projection de cet oeil, (x0, largeurOeil,
 	// hauteurOeil) est la zone de l'ecran occupee par cet oeil. A appeler pendant l'overlay, apres l'image des yeux.
-	void Dessiner(nkentseu::renderer::NkRenderer *renderer, const nkentseu::math::NkMat4f &vueProjection,
-				  float x0, float largeurOeil, float hauteurOeil);
+	float Dessiner(nkentseu::renderer::NkRenderer *renderer, const nkentseu::math::NkMat4f &vueProjection,
+				   float x0, float largeurOeil, float hauteurOeil, float *hauteurPanneauPixels = nullptr);
 
 } // namespace panneau

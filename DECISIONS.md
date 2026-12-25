@@ -6,12 +6,13 @@ Format : le problème, deux options, le choix, la raison.
 
 ## D1 — S1 — Où vivent les cotes de la pièce ?
 - **Décidé par** : NOUHOUM NZOUPE Siméon (23P001)
-- **Problème** : les cotes étaient écrites deux fois, dans `include/Piece.hpp` et dans `src/main.cpp`. Les deux copies
+- **Problème** : les cotes étaient écrites deux fois, dans `include/Piece.hpp` et dans le point d'entrée (aujourd'hui
+  `src/piece/piece.cpp`, anciennement `main.cpp`). Les deux copies
   divergeaient : la porte était à `kPorteCentreX = 0.00f` dans `Piece.hpp` et à `1.00f` dans `main.cpp`. Une cote corrigée
   d'un côté ne l'était pas de l'autre, alors que le sujet exige ±2 cm.
-- **Option A** : garder les constantes dans `main.cpp` et supprimer `Piece.hpp`.
+- **Option A** : garder les constantes dans le point d'entrée et supprimer `Piece.hpp`.
 - **Option B** : une seule source, `src/piece/Piece.hpp`, incluse par `main.cpp`.
-- **Choix** : A. Les cotes sont dans un bloc `namespace piece` en tête de `main.cpp` ; `Piece.hpp` est supprimé.
+- **Choix** : A. Les cotes sont dans un bloc `namespace piece` en tête de `src/piece/piece.cpp` ; `Piece.hpp` est supprimé.
 - **Raison** : une seule source de vérité, à comparer avec `docs/PIECE.md`, et un fichier de moins à faire chercher
   par le compilateur (il fallait déclarer le dossier `include` dans le `.jenga`).
 - **Valeur retenue pour `kPorteCentreX`** : **−1,10 m**. La porte est collée au mur de gauche (son bord est à −1,50 m) ; le code la calcule par `-(kLargeur - kPorteLargeur) / 2`.
@@ -27,7 +28,7 @@ Format : le problème, deux options, le choix, la raison.
 - **Option B** : construire notre propre kit avec `jenga kit` depuis le dépôt Nkentseu, avec notre compilateur.
 - **Choix** : B. Le kit « VR » a été construit le 6 décembre 2026 à 21 h 30 depuis le clone `C:\Users\NNS\Documents\Nkentseu`.
 - **Raison** : aucun outil supplémentaire à installer, le même compilateur pour le kit et pour le projet, et un seul kit
-  contenant tous les modules utiles (NKXR, NKRenderer, NKRHI, NKAudio, NKNetwork, NKCanvas, NKGui), construit le même jour.
+  contenant les modules utilisés par l'application (NKXR, NKRenderer, NKRHI et NKAudio), construit le même jour.
 
 ---
 
@@ -114,15 +115,15 @@ Format : le problème, deux options, le choix, la raison.
 
 ## D9 — S3 — Où vit le code de l'interaction ?
 - **Décidé par** : TETKA Ludovic Thibaud (23P003)
-- **Problème** : tout le code est dans `main.cpp`, et au jalon 3 les deux membres y travaillent en même temps (l'interaction
+- **Problème** : tout le code est dans le point d'entrée, et au jalon 3 les deux membres y travaillent en même temps (l'interaction
   d'un côté, le panneau et le son de l'autre) : les fusions risquent d'entrer en conflit.
-- **Option A** : ajouter l'interaction dans `main.cpp`.
+- **Option A** : ajouter l'interaction dans le point d'entrée.
 - **Option B** : un module à part, `src/interaction/Interaction.hpp/.cpp`, sans dépendance au rendu ni à NKXR (que de la
-  géométrie) ; `main.cpp` ne fait que lire les actions NKXR, appeler le module et dessiner le résultat.
+  géométrie) ; `src/piece/piece.cpp` ne fait que lire les actions NKXR, appeler le module et dessiner le résultat.
 - **Choix** : B.
-- **Raison** : moins de lignes touchées dans `main.cpp`, donc moins de conflits ; et la logique (viser, prendre, poser,
-  téléporter) se teste seule, sans fenêtre ni casque. Le `.jenga` compile déjà `src/**.cpp`, rien à y ajouter.
-  Les cotes restent dans `namespace piece` de `main.cpp` (D1) : le module les reçoit en paramètres.
+- **Raison** : moins de lignes touchées dans le point d'entrée, donc moins de conflits ; et la logique (viser, prendre, poser,
+  téléporter) se teste seule, sans fenêtre ni casque. Les cotes restent dans `namespace piece` de `src/piece/piece.cpp` (D1) :
+  le module les reçoit en paramètres.
 
 ---
 
@@ -276,3 +277,21 @@ Format : le problème, deux options, le choix, la raison.
 - **Option B** : synthétiser deux notes courtes avec NKAudio et les alterner pour former un tic-tac placé.
 - **Choix** : B, dans `src/son/`. L'écouteur suit la tête et la source suit la table de chevet déplacée.
 - **Raison** : aucun fichier externe à fournir ; si l'initialisation audio échoue, l'application continue sans son.
+
+---
+
+## D19 — S4 — Où conserver les sources après le retour enseignant ?
+- **Décidé par** : NOUHOUM NZOUPE Siméon (23P001)
+- **Problème** : deux arbres (`src/` et `VR-project/VR-project/src/`) contenaient des copies des mêmes modules et pouvaient diverger.
+- **Option A** : garder les deux arbres synchronisés.
+- **Option B** : ne conserver que `src/` à la racine et faire pointer le projet Jenga vers cet arbre.
+- **Choix** : B ; la configuration Jenga compile les fichiers de `src/` et garde les ressources d'exécution dans `VR-project/Resources/`.
+- **Raison** : une seule source de vérité et aucune copie de code à maintenir.
+
+## D20 — S4 — Comment mesurer l'allocation de readback inutile ?
+- **Décidé par** : NOUHOUM NZOUPE Siméon (23P001)
+- **Problème** : les cibles stéréo demandaient un readback CPU bien qu'aucun code n'en lise les pixels.
+- **Option A** : conserver ce readback activé par défaut.
+- **Option B** : le désactiver dans l'usage normal et permettre de le réactiver pour une mesure comparative.
+- **Choix** : B ; `VR_READBACK=1` active le témoin, désactivé par défaut. `VR_MONO_TEST=1` sert séparément à comparer avec le rendu d'un seul œil.
+- **Raison** : ne pas allouer un buffer de readback inutilisé en usage normal et isoler son effet du coût stéréo.

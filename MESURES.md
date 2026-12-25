@@ -3,12 +3,13 @@
 Chaque chiffre avec sa machine, sa méthode et sa date.
 
 ## Méthode — temps d'image (S1)
-- Programme : `VR-project/src/main.cpp`. Il ignore les **120** premières images (chargement, caches), puis mesure les **600** suivantes.
+- Programme : `src/piece/piece.cpp`. Il ignore les **120** premières images (chargement, caches), puis mesure les **600** suivantes.
 - Deux grandeurs :
   - **PÉRIODE** : d'un début d'image au suivant, attente `WaitFrame` comprise. C'est la cadence que voit l'utilisateur.
   - **TRAVAIL** : de `BeginFrame` à `EndFrame`, sans l'attente. C'est ce que coûte notre code.
 - Chronomètre : `NkChrono::Now()` (nanosecondes). Statistiques : moyenne, médiane, 95e centile (p95), max.
-- Le rapport s'écrit dans `mesures_image.txt`, dans le dossier d'où le programme est lancé.
+- Le rapport s'écrit dans `VR-project/mesures_image.txt`, le dossier de travail du workspace Jenga.
+- Pour les comparaisons, une seule instance est exécutée à la fois ; le rapport indique `stereo` et `readback`.
 - Budget par image : **13,889 ms à 72 Hz** ; **11,111 ms à 90 Hz**.
 - Le champ `optimise=` dit si le compilateur a optimisé le programme (`oui` ou `non`).
 
@@ -24,8 +25,7 @@ Chaque chiffre avec sa machine, sa méthode et sa date.
 
 Lecture :
 - Sur la même scène le 13/12, la Release « optimisée » est environ 1,7 fois plus lente que le Debug (31,6 ms contre 18,2 ms de PÉRIODE moyenne), avec un maximum de 221 ms contre 28 ms : ce résultat est contraire à l'attendu et doit être confirmé par de nouvelles mesures avant d'en tirer une conclusion.
-- Le 13/12, la PÉRIODE moyenne de 29,448 ms correspond à environ 34 images par seconde, au-dessous des 72 Hz annoncés : le budget de 13,889 ms n'est pas tenu dans cette configuration.
-- Le maximum de 190 ms est un à-coup isolé. La médiane (29,0 ms) est plus représentative que la moyenne.
+- Les deux résultats du 13/12 sont chacun au-dessus du budget de 13,889 ms à 72 Hz : Debug, médiane 17,3 ms (environ 58 images/s) ; Release, médiane 26,8 ms (environ 37 images/s). Ne pas moyenner les configurations.
 
 - Le 19/12 sur THILT (kit reconstruit par Ludovic, voir `CREDITS.md`), avec le module d'interaction actif, la Release donne une
   PÉRIODE médiane de 17,7 ms (environ 56 images par seconde) : toujours au-dessus du budget de 13,889 ms à 72 Hz.
@@ -68,3 +68,48 @@ Lecture :
 - Méthode : les deux yeux sont placés à ±IPD/2 du centre de la tête, le long de l'axe droit de la tête ; la valeur est
   affichée à l'écran.
 - Une capture des deux yeux montre deux points de vue distincts : la fenêtre et l'armoire ne sont pas au même endroit dans les deux images (parallaxe).
+
+## Panneau — taille et distance de lecture (S3, 25/12/2026)
+- Taille réelle : **1,10 × 0,60 m**, panneau centré à `(0 ; 1,35 ; −0,35) m`.
+- Au départ du simulateur, les yeux sont à 1,60 m de haut et à `z = +0,65 m` ; la distance géométrique au centre du panneau est donc **1,03 m**.
+- Le programme mesure le rectangle projeté dans l'œil et la taille nominale transmise à `DrawText`. À ce point de vue : police **19,4 px**, soit une hauteur nominale d'environ **3,8 cm** sur le panneau. C'est la taille du texte demandée au renderer, pas la hauteur optique exacte des pixels non transparents des glyphes.
+- Cette distance est le point de lecture prévu au départ, pas une distance maximale de lisibilité ; aucun essai utilisateur avec un seuil de lecture n'a été effectué.
+
+## S4 — coût de la stéréo et optimisation readback
+`VR_MONO_TEST=1` saute le second rendu d'œil pour le diagnostic mono ; `VR_READBACK=1` réactive l'allocation readback précédemment demandée par chaque cible. Aucun appel applicatif ne lit les pixels sur CPU. Tous les essais doivent utiliser 120 images d'échauffement et 600 images mesurées, sans autre instance en cours.
+
+| Date | Machine | Config | Scène | Stéréo | Readback demandé | PÉRIODE moy / méd / p95 / max (ms) | TRAVAIL moy / méd / p95 / max (ms) |
+|---|---|---|---|---|---|---|---|
+| 25/12/2026, paire D1 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Debug | chambre complète | oui | oui (avant) | 19,369 / 19,422 / 23,235 / 26,773 | 19,120 / 19,167 / 23,000 / 26,455 |
+| 25/12/2026, paire D1 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Debug | chambre complète | oui | non (après) | 19,784 / 19,446 / 27,346 / 50,194 | 19,467 / 19,211 / 26,543 / 49,992 |
+| 25/12/2026 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Debug | chambre complète | non (diagnostic) | non | 16,661 / 16,682 / 18,221 / 42,870 | 16,309 / 16,403 / 17,870 / 42,591 |
+| 25/12/2026, paire D2 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Debug | chambre complète | oui | oui (avant) | 19,772 / 19,423 / 24,584 / 48,057 | 19,461 / 19,176 / 23,979 / 47,746 |
+| 25/12/2026, paire D2 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Debug | chambre complète | oui | non (après) | 30,160 / 30,218 / 31,935 / 49,414 | 29,817 / 29,977 / 31,400 / 49,062 |
+| 25/12/2026, paire D3 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Debug | chambre complète | oui | oui (avant) | 19,324 / 19,381 / 23,142 / 26,377 | 19,090 / 19,157 / 22,905 / 26,151 |
+| 25/12/2026, paire D3 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Debug | chambre complète | oui | non (après) | 29,455 / 27,201 / 41,379 / 277,186 | 29,078 / 26,933 / 40,179 / 276,742 |
+| 25/12/2026, paire R1 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Release | chambre complète | oui | oui (avant) | 19,344 / 19,356 / 23,039 / 26,906 | 19,080 / 19,131 / 22,781 / 26,689 |
+| 25/12/2026, paire R1 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Release | chambre complète | oui | non (après) | 71,115 / 62,307 / 113,683 / 376,672 | 70,888 / 62,078 / 113,335 / 376,449 |
+| 25/12/2026, paire R2 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Release | chambre complète | oui | oui (avant) | 73,147 / 63,128 / 99,511 / 656,056 | 72,169 / 62,936 / 96,200 / 655,862 |
+| 25/12/2026, paire R2 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Release | chambre complète | oui | non (après) | 66,186 / 62,593 / 83,056 / 293,396 | 65,966 / 62,376 / 82,783 / 293,160 |
+| 25/12/2026, paire R3 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Release | chambre complète | oui | non (après) | 66,732 / 62,784 / 77,601 / 382,135 | 66,499 / 62,588 / 77,434 / 381,902 |
+| 25/12/2026 | SUNSET (GeForce GTX 1050 Ti, OpenGL 4.6) | Release | chambre complète | non (diagnostic) | non | 39,173 / 33,066 / 62,524 / 245,291 | 38,926 / 32,870 / 62,345 / 245,106 |
+
+Le readback est désactivé par défaut par D20 ; le rapport estime le staging RGBA8 à 640×714 par œil à
+**3 655 680 octets** (environ 3,49 Mio) lorsque l'option est active ; c'est une estimation de taille, pas une lecture
+directe de la mémoire réellement allouée par le pilote. La paire Debug D1 donne une différence de médiane de **+0,024 ms**
+après désactivation du readback ; la paire Release répétée R2 donne **−0,535 ms** et R3 reste cohérente avec R2
+(médianes Release readback désactivé de 62,593 et 62,784 ms). Ces différences sont négligeables au
+regard de la dispersion et ne démontrent pas de gain de temps d'image. Les autres répétitions varient beaucoup (Debug
+readback désactivé : médianes 19,446, 30,218 et 27,201 ms ; Release readback activé : 19,356 puis 63,128 ms) : les
+mesures ne sont donc pas assez stables pour conclure sur une amélioration de performance. La désactivation reste motivée
+par l'absence de lecture CPU et l'allocation théorique évitable.
+
+Le diagnostic mono/stéréo estime le second rendu d'œil, mais ne constitue pas un mode mono XR complet : médiane de
+TRAVAIL de 16,403 ms en Debug et 32,870 ms en Release en mono. Les runs stéréo varient fortement ; ne pas interpréter
+leur différence avec le mono comme une mesure précise du coût GPU de l'œil droit.
+
+## S4 — audio spatial
+La source tic-tac est positionnelle et l'orientation de l'écouteur suit la tête. L'API confirme le calcul attendu du côté
+relatif à la tête ; le dataset requis au HRTF n'est pas chargé (`useHrtf=false`). La perception effective gauche/droite au
+casque n'a pas été instrumentée par un test d'écoute contrôlé : ne pas présenter la vérification logicielle comme une
+preuve auditive.

@@ -8,7 +8,7 @@ On y réaménage les meubles pour dégager le trajet du lit à la porte, puis on
 ## Kit et outils
 - **Jenga 2.8.4** (version installée sur la machine de mesure, SUNSET).
 - **Kit « VR », construit par l'équipe le 6 décembre 2026 à 21 h 30** avec `jenga kit`, à partir du dépôt
-  Rihen-Universe/Nkentseu : 29 modules, dont NKXR, NKRenderer, NKRHI, NKAudio, NKNetwork, NKCanvas et NKGui.
+  Rihen-Universe/Nkentseu : modules NKXR, NKRenderer, NKRHI, NKAudio, NKCanvas et NKGui.
   Windows x86_64, compilé avec le clang de MSYS2 (voir la décision D2 dans `DECISIONS.md`).
 - Les kits fournis (R3D du 14 octobre, NKXR et NKCanvas du 7 novembre 2026) sont compilés avec libc++ et ne se lient
   pas avec notre compilateur : nous ne les utilisons pas.
@@ -18,7 +18,7 @@ On y réaménage les meubles pour dégager le trajet du lit à la porte, puis on
 ### Reconstruire le kit sur une autre machine
 Le dossier `VR-project/Kits/` n'est pas versionné (`.gitignore`). Depuis un clone du dépôt Nkentseu, avec le clang de MSYS2 :
 
-    jenga kit --target NKXR,NKRenderer,NKAudio,NKNetwork,NKCanvas,NKGui --config Debug --config Release --platform Windows --name VR --output <dépôt>/VR-project/Kits/VR --build
+    jenga kit --target NKXR,NKRenderer,NKAudio,NKCanvas,NKGui --config Debug --config Release --platform Windows --name VR --output <dépôt>/VR-project/Kits/VR --build
 
 Puis copier `Resources/NKRenderer/Shaders` et `Resources/NKRenderer/LUT` si le dossier du projet ne les a pas déjà.
 
@@ -26,6 +26,7 @@ Puis copier `Resources/NKRenderer/Shaders` et `Resources/NKRenderer/LUT` si le d
 
 Le projet a été construit et lancé en **Debug** et en **Release**.
 `jenga run` lance le dernier binaire construit : après une modification du code, reconstruisez la configuration avant de lancer.
+Le seul arbre de code source est `src/` à la racine du dépôt ; la configuration Jenga le compile depuis le workspace.
 
 Depuis le dossier `VR-project` du workspace Jenga :
 
@@ -40,7 +41,8 @@ Pour la configuration **Release**:
     jenga run --config Release
 
 Lancez toujours depuis ce dossier : NKRenderer cherche `Resources/NKRenderer/Shaders` relativement au dossier courant,
-et `mesures_image.txt` s'y écrit.
+et le rapport `mesures_image.txt` s'y écrit. Les ressources de l'application (modèles et textures) restent dans
+`VR-project/Resources/`.
 
 
 ### Choix du backend graphique
@@ -71,6 +73,24 @@ Le rayon bleu part de la main droite simulée (sous le regard, un peu à droite)
 meuble tenu devient vert, et rouge quand la place demandée est prise (mur ou autre meuble, décision D8). Un petit objet
 se pose sur le meuble ou au sol sous lui, et suit le meuble qui le porte (D13).
 
+### Mesurer le coût stéréo et l'optimisation
+
+Pour arrêter automatiquement après 600 images mesurées, définissez `VR_MEASURE_EXIT=1`. `VR_READBACK=1` réactive
+l'allocation de readback des cibles pour la mesure « avant » ; par défaut elle est désactivée, car aucun readback CPU
+n'est utilisé. `VR_MONO_TEST=1` saute le rendu du second œil : ce mode de diagnostic estime le surcoût du rendu stéréo et
+ne constitue ni un mode mono XR complet ni une configuration de jeu.
+
+    $env:VR_MEASURE_EXIT = "1"
+    $env:VR_READBACK = "1"  # avant
+    jenga run --config Debug
+    $env:VR_READBACK = "0"  # après
+    jenga run --config Debug
+    $env:VR_MONO_TEST = "1" # comparaison stéréo / mono
+    jenga run --config Debug
+
+Le rapport enregistre les conditions `stereo` et `readback` avec les statistiques. Refaire les essais avec
+`--config Release` pour comparer les deux configurations. Retirez les variables d'environnement après les mesures.
+
 ## Organisation du dépôt
 | Fichier / dossier | Contenu |
 |---|---|
@@ -81,16 +101,11 @@ se pose sur le meuble ou au sol sous lui, et suit le meuble qui le porte (D13).
 | `journal/<matricule>.md` | Le journal de bord de chaque membre |
 | `docs/TOUCHES.md` | Toutes les touches : regarder, se déplacer, saisir, régler, quitter (simulateur et casque) |
 | `docs/PIECE.md` | Plan coté, mètre virtuel, mobilier |
-| `src/piece/piece.cpp` | Chambre et point d'entrée NKXR |
+| `src/piece/piece.cpp` | Chambre, point d'entrée NKXR, rendu stéréo et mesures |
 | `src/interaction/` | Interaction avec les meubles et téléportation (module de Ludovic) |
-| `src/panneau/` | Panneau d'aide dans l'espace |
+| `src/panneau/` | Panneau d'aide dans l'espace, projeté séparément dans chaque œil |
 | `src/rendu/` | Décor, matériaux et éclairage |
-| `src/son/` | Son placé dans la pièce |
-| `VR-project/src/main.cpp` | La chambre aux cotes, la tête et les deux yeux, la mesure du temps d'image |
-| `VR-project/src/interaction/` | Viser, saisir, déplacer, tourner, poser les meubles ; téléportation (D7, D8, D9) |
-| `VR-project/src/rendu/` | Décor, couloir, jardin, aplats (D10, D15), lumières, matières texturées (D11, D14) |
-| `VR-project/src/panneau/` | Panneau d'aide ancré dans la pièce et projeté par œil |
-| `VR-project/src/son/` | Tic-tac synthétisé et son placé, lié à la position de la tête et de la table de chevet |
+| `src/son/` | Son placé dans la pièce, lié à la tête et à la table de chevet |
 | `generer_textures.py`, `VR-project/Resources/Textures/` | Les textures de détail calculées (D14) : `python generer_textures.py` les régénère (PIL et numpy) |
 | `VR-project/Resources/Models/` | Les cinq meubles `.obj` et leurs `.mtl` |
 | `generer_meubles.py` | Le programme qui produit les cinq meubles détaillés et les trois petits objets (écrit par Claude, D12, D13) : `python generer_meubles.py` les régénère dans `Resources/Models` |

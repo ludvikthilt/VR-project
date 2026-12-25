@@ -259,6 +259,11 @@ namespace {
 
 	uint64 MaintenantNs() { return uint64(NkChrono::Now().nanoseconds); }
 
+	bool VariableActive(const char *nom) {
+		const char *valeur = getenv(nom);
+		return valeur && *valeur && strcmp(valeur, "0") != 0 && strcmp(valeur, "false") != 0;
+	}
+
 	void Trier(double *v, int n) { // tri par insertion : n = 600, largement assez
 		for (int i = 1; i < n; ++i) {
 			const double x = v[i];
@@ -278,8 +283,10 @@ namespace {
 		return { somme / n, tmp[(n - 1) / 2], tmp[i95], tmp[n - 1] };
 	}
 
-	void EcrireRapport(const char *systeme, uint32 eyeW, uint32 eyeH, float32 hz) {
+	void EcrireRapport(const char *systeme, uint32 eyeW, uint32 eyeH, float32 hz, bool stereo, bool readback) {
 		const Stat p = Resumer(gPeriode, gN), t = Resumer(gTravail, gN);
+		const uint64 readbackOctetsEstimes =
+			readback ? uint64(eyeW) * uint64(eyeH) * 4u * nkxr::NK_XR_EYE_COUNT : 0u;
 		// La configuration se lit dans le chemin de l'executable (Build\\Bin\\Release-Windows\\...) : NDEBUG n'est pas defini par Jenga.
 		const char *config = "inconnue";
 #ifdef _WIN32
@@ -297,11 +304,13 @@ namespace {
 		if (!machine) machine = "machine-inconnue";
 		char buf[1024];
 		snprintf(buf, sizeof(buf),
-				 "machine=%s config=%s optimise=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d\n"
+				 "machine=%s config=%s optimise=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d stereo=%s readback=%s readback_estime_octets=%llu\n"
 				 "PERIODE ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
 				 "TRAVAIL ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
 				 "budget a 72 Hz = 13.889 ms ; a 90 Hz = 11.111 ms\n",
 				 machine, config, optimise, systeme, eyeW, eyeH, hz, gN,
+				 stereo ? "oui" : "non", readback ? "oui" : "non",
+				 static_cast<unsigned long long>(readbackOctetsEstimes),
 				 p.moy, p.med, p.p95, p.max, t.moy, t.med, t.p95, t.max);
 		logger.Infof("[ChambreVR] RAPPORT D'IMAGE\n%s", buf);
 		if (FILE *f = fopen("mesures_image.txt", "w")) { fputs(buf, f); fclose(f); }
@@ -389,7 +398,7 @@ int nkmain(const NkEntryState &state) {
 		od.width = eyeW; od.height = eyeH;
 		od.hasDepth = true; od.hdr = false;
 		od.colorFmt = NkGPUFormat::NK_RGBA8_UNORM;
-		od.readable = true; od.readback = true;
+		od.readable = true; od.readback = VariableActive("VR_READBACK");
 		const char *nom = (e == 0) ? "Chambre_OeilGauche" : "Chambre_OeilDroit";
 		od.name = nom;
 		eyeTargets[e] = rMain->CreateOffscreen(od);
@@ -508,12 +517,19 @@ int nkmain(const NkEntryState &state) {
 	son::SonPlace sonTable;
 	sonTable.Demarrer();
 	NkMat4f vpOeil[nkxr::NK_XR_EYE_COUNT];   // matrice vue-projection de chaque oeil, pour le panneau (module panneau/)
+	const bool stereo = !VariableActive("VR_MONO_TEST");
+	const bool readback = VariableActive("VR_READBACK");
+	const bool mesurePuisQuitter = VariableActive("VR_MEASURE_EXIT");
+	if (!stereo) logger.Warn("[MESURE] VR_MONO_TEST actif : rendu d'un seul oeil, ne pas utiliser pour jouer.");
+	if (mesurePuisQuitter) logger.Info("[MESURE] Fermeture automatique apres 600 images mesurees.");
 
 	nkxr::NkXrSpace stage(nkxr::NkXrSpaceType::NK_XR_SPACE_STAGE);
 	bool sessionRunning = false;
 	bool rapportEcrit = false;
+	bool mesurePanneauEcrite = false;
 	uint64 frameIdx = 0, dernierDebut = 0;
 	float32 dernierTravailMs = 0.f, dernierePeriodeMs = 0.f;
+	int dernierCoteSon = 2;
 	// On démarre près de la porte, face au fond : le viewer est DÉCALÉ, le tracking reste la vérité.
 	// La téléportation déplace ce décalage (jamais le tracking).
 	NkVec3f worldOffset(0.f, 0.f, piece::kLongueur * 0.5f - 0.9f);
@@ -558,8 +574,18 @@ int nkmain(const NkEntryState &state) {
 			// Le son place : les oreilles suivent la tete ; le reveil suit la table de chevet (meuble n°2), meme deplacee.
 			{
 				const interaction::Objet &table = objets[2];
+				const NkVec3f sourceSon(table.x, table.y + 0.65f, table.z);
 				sonTable.MettreAJour(centre + worldOffset, nkxr::NkXrForward(views[0].orientation),
-									 nkxr::NkXrUp(views[0].orientation), NkVec3f(table.x, table.y + 0.65f, table.z));
+									 nkxr::NkXrUp(views[0].orientation), sourceSon);
+				const NkVec3f depuisTete = sourceSon - (centre + worldOffset);
+				const NkVec3f axeDroit = nkxr::NkXrRight(views[0].orientation);
+				const float cote = depuisTete.x * axeDroit.x + depuisTete.y * axeDroit.y + depuisTete.z * axeDroit.z;
+				const int coteActuel = cote > 0.02f ? 1 : (cote < -0.02f ? -1 : 0);
+				if (coteActuel != dernierCoteSon) {
+					logger.Infof("[Son] Source par rapport a la tete : %s (lateral %.2f m).\n",
+								 coteActuel > 0 ? "droite" : (coteActuel < 0 ? "gauche" : "centre"), cote);
+					dernierCoteSon = coteActuel;
+				}
 			}
 
 			static bool dit = false; // une fois : ce que dit VRAIMENT chaque œil
@@ -606,6 +632,7 @@ int nkmain(const NkEntryState &state) {
 		if (frameState.shouldRender && haveViews && rMain->BeginFrame()) {
 			NkICommandBuffer *cmd = rMain->GetCmd();
 			for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
+				if (!stereo && e == 1) continue;
 				uint32 imageIndex = 0;
 				eyeSwapchains[e]->AcquireImage(imageIndex);
 				NkRenderer *r = rEye[e];
@@ -675,8 +702,22 @@ int nkmain(const NkEntryState &state) {
 				r2d->DrawImage(eyeTargets[1]->GetColorResult(), { float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) }, uvOeil);
 				r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
 				// Le panneau lisible dans l'espace (module panneau/), projete avec la matrice de chaque oeil.
-				panneau::Dessiner(rMain, vpOeil[0], 0.f, float32(W) * 0.5f, float32(H));
+				float hauteurPanneauPx = 0.f;
+				const float taillePolicePx = panneau::Dessiner(rMain, vpOeil[0], 0.f, float32(W) * 0.5f,
+															 float32(H), &hauteurPanneauPx);
 				panneau::Dessiner(rMain, vpOeil[1], float32(W) * 0.5f, float32(W) * 0.5f, float32(H));
+				if (!mesurePanneauEcrite && taillePolicePx > 0.f && hauteurPanneauPx > 0.f) {
+					const NkVec3f centrePanneau(panneau::kCentreX, panneau::kCentreY, panneau::kCentreZ);
+					const NkVec3f teteMonde = views[0].position + worldOffset;
+					const NkVec3f delta = centrePanneau - teteMonde;
+					const float distance = math::NkSqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+					const float hauteurNominaleMetres = panneau::kHauteur * taillePolicePx / hauteurPanneauPx;
+					logger.Infof("[Panneau] dimensions %.2f x %.2f m ; distance initiale %.2f m ; "
+								 "police nominale %.1f px (hauteur equivalente %.1f cm sur le panneau).\n",
+								 panneau::kLargeur, panneau::kHauteur, distance, taillePolicePx,
+								 hauteurNominaleMetres * 100.f);
+					mesurePanneauEcrite = true;
+				}
 				char ligne[160];
 				snprintf(ligne, sizeof(ligne), "Ecart des yeux : %.1f mm (PgUp/PgDn)", ipd * 1000.f);
 				overlay->DrawText({ 12.f, 20.f }, ligne);
@@ -686,6 +727,9 @@ int nkmain(const NkEntryState &state) {
 				snprintf(ligne, sizeof(ligne), "Image : periode %.2f ms | travail %.2f ms | mesures %d/%d",
 						 dernierePeriodeMs, dernierTravailMs, gN, kEchantillons);
 				overlay->DrawText({ 12.f, 60.f }, ligne);
+				snprintf(ligne, sizeof(ligne), "Source sonore : %s",
+						 dernierCoteSon > 0 ? "droite" : (dernierCoteSon < 0 ? "gauche" : "centre"));
+				overlay->DrawText({ 12.f, 140.f }, ligne);
 				char nom[32] = "rien";
 				if (manip.Vise() >= 0) NomMeuble(kMeubles[manip.Vise()].fichier, nom, sizeof(nom));
 				if (manip.Tenu() >= 0) {
@@ -731,7 +775,8 @@ int nkmain(const NkEntryState &state) {
 		}
 		if (gN == kEchantillons && !rapportEcrit) {
 			rapportEcrit = true;
-			EcrireRapport(xrInfo.systemName, eyeW, eyeH, 72.f /* NK_XR_SIM_HZ par défaut */);
+			EcrireRapport(xrInfo.systemName, eyeW, eyeH, 72.f /* NK_XR_SIM_HZ par défaut */, stereo, readback);
+			if (mesurePuisQuitter) running = false;
 		}
 	}
 

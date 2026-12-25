@@ -15,7 +15,7 @@
   mur d'entrée (porte) côté +Z ; mur du fond côté −Z ; mur gauche côté −X.
 
 ## Plan coté — cotes mesurées
-Valeurs relevées au mètre ruban et reprises dans le code (`namespace piece`, en tête de `VR-project/src/main.cpp`).
+Valeurs relevées au mètre ruban et reprises dans le code (`namespace piece`, en tête de `src/piece/piece.cpp`).
 Tolérance exigée : ±2 cm.
 
 | N° | Cote | Mesure réelle (m) | Valeur dans le code (m) | Constante |
@@ -29,7 +29,7 @@ Tolérance exigée : ±2 cm.
 | 7 | Centre de la porte depuis le centre de la pièce (X, côté gauche) | 1,10 (porte collée au mur de gauche) | 1,10 | `kPorteCentreX` |
 | 8 | Largeur de la fenêtre (mur du fond, au milieu) | 1,50 | 1,50 | `kFenetreLargeur` |
 
-La source unique de ces valeurs est le bloc `namespace piece` de `main.cpp` (décision D1).
+La source unique de ces valeurs est le bloc `namespace piece` de `src/piece/piece.cpp` (décision D1).
 
 ## Ce que la scène construit
 - Volume intérieur exactement aux cotes 1 à 3 ; les murs, le sol et le plafond sont bâtis **autour** de ce volume.

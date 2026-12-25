@@ -9,9 +9,9 @@ with project("VR-project"):
     windowedapp()
     language("C++")
     cppdialect("C++17")
-    location(".")
-    files(["src/**.cpp", "include/**.hpp"])
-    includedirs(["src", "include"])
+    location("../..")
+    files(["src/**.cpp", "src/**.hpp", "VR-project/VR-project/include/**.hpp"])
+    includedirs(["src", "VR-project/VR-project/include"])
     usevr()
     
     with filter("config:Debug"):
