@@ -265,6 +265,17 @@ float NkSampleShadowTileZ(int slotIdx, vec3 worldPos, float bias, vec3 dWdx, vec
         }
         return s / 24.0;
     }
+    // [VR-10, D24] Centre et quatre coins du filtre : s'ils sont tous a l'ombre ou tous au soleil, on n'est pas au bord
+    // d'une ombre et le filtre entier (9 a 25 lectures) rendrait la meme valeur.
+    float cinq = textureLod(tShadowAtlas, vec3(clamp(atlasUV, tileUV.xy + ts, tileUV.zw - ts), p.z), 0.0);
+    for (int k10 = 0; k10 < 4; k10++) {
+        vec2 coin = vec2((k10 & 1) == 0 ? -1.0 : 1.0, k10 < 2 ? -1.0 : 1.0);
+        vec2 uv10 = clamp(atlasUV + coin * pcfStep, tileUV.xy + ts, tileUV.zw - ts);
+        vec2 duv10 = uv10 - atlasUV;
+        cinq += textureLod(tShadowAtlas, vec3(uv10, p.z + clamp(zu * duv10.x + zv * duv10.y, -0.005, 0.005)), 0.0);
+    }
+    if (cinq < 0.001) return 0.0;
+    if (cinq > 4.999) return 1.0;
     if (mode == 2) {
         // PCF 5x5 : 25 taps dans la meme portee (pas divise par deux).
         vec2 h = pcfStep * 0.5;

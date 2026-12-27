@@ -112,3 +112,11 @@ Le rapport enregistre les conditions `stereo` et `readback` avec les statistique
 
 ## Équipe
 Binôme : NOUHOUM NZOUPE Siméon (23P001) et TETKA Ludovic Thibaud (23P003). Détail dans `EQUIPE.md`.
+
+## Tests et mesures
+Tests de l'interaction, sans fenêtre ni casque (depuis la racine, clang de MSYS2) :
+
+    clang++ -std=c++17 -Isrc -IVR-project/Kits/VR/include tests/test_interaction.cpp src/interaction/Interaction.cpp VR-project/Kits/VR/lib/Release-Windows/NKMath.lib -o test_interaction.exe
+    ./test_interaction.exe
+
+Mesures S4 (secteur branché, après `jenga build --config Release`) : `pwsh -File mesurer.ps1`.

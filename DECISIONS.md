@@ -295,3 +295,55 @@ Format : le problème, deux options, le choix, la raison.
 - **Option B** : le désactiver dans l'usage normal et permettre de le réactiver pour une mesure comparative.
 - **Choix** : B ; `VR_READBACK=1` active le témoin, désactivé par défaut. `VR_MONO_TEST=1` sert séparément à comparer avec le rendu d'un seul œil.
 - **Raison** : ne pas allouer un buffer de readback inutilisé en usage normal et isoler son effet du coût stéréo.
+
+---
+
+## D21 — S4 — Fusionner le décor ? Essayé, mesuré, abandonné
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : le décor immobile représentait la plupart des 261 envois par image et par œil.
+- **Option A** : fusionner ses boîtes en un maillage par matériau (108 envois au lieu de 261).
+- **Option B** : garder un envoi par boîte et chercher ailleurs.
+- **Choix** : B. La fusion marchait, image identique, mais le temps d'image passait de 26,8 à 27,9 ms : la carte
+  graphique est limitée par les **pixels**, pas par le nombre d'envois. Le code a été retiré.
+- **Gardé** : la vsync de la fenêtre miroir est coupée. Le rythme vient de `WaitFrame`, et attendre l'écran arrondissait
+  chaque image à 16,7 ou 33,3 ms (`VR_VSYNC=1` la rétablit pour mesurer).
+
+---
+
+## D22 — S4 — Empêcher de traverser les murs
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : au clavier, la tête traversait les murs, le lit et l'armoire ; le trajet du lit à la porte n'avait plus de sens.
+- **Option A** : un moteur physique avec un corps.
+- **Option B** : trois zones au sol (chambre, embrasure, couloir) réduites de 20 cm, le rayon du corps, et l'emprise des
+  meubles déjà connue de l'interaction (D8).
+- **Choix** : B. On avance par pas de 5 cm (aucune vitesse ne saute un mur) et on glisse le long de l'obstacle. Le tapis,
+  les petits objets et le meuble tenu ne bloquent pas ; la hauteur reste entre 0,30 m et 2,85 m.
+- **Raison** : c'est de la géométrie, testée sans casque (`tests/test_interaction.cpp`). C'est le décalage du viewer qui
+  absorbe le mur, jamais le tracking.
+
+---
+
+## D23 — S4 — Des sons pour les gestes
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : seul un tic-tac fait de deux notes pures sonnait ; saisir, poser ou heurter ne s'entendait pas.
+- **Option A** : des fichiers audio téléchargés (licences à déclarer).
+- **Option B** : des sons calculés, résonances amorties et bruit filtré (`src/son/Synthese`), joués à l'endroit du geste.
+- **Choix** : B : prise, pose (bois ou douce), frottement, choc, pas, téléportation, et un tic-tac refait.
+- **Raison** : le pas s'étouffe sur le tapis : on entend qu'on marche sur l'obstacle bas du sujet.
+
+---
+
+## D24 — S4 — Où passe le temps de la carte graphique ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : ~27 ms par image, le double du budget. En coupant un élément à la fois : 80 % de résolution -8,9 ms, filtre
+  des ombres -6,5, lampe du couloir -1,5, bloom -0,9, FXAA -0,8, extérieur 0. Le coût est donc dans chaque pixel.
+- **Option A** : baisser la résolution des yeux (image plus floue).
+- **Option B** : retirer du shader PBR les calculs dont le résultat est toujours nul ou connu d'avance.
+- **Choix** : B, dans la copie du projet (`Resources/NKRenderer/Shaders`, passages marqués `[VR-10, D24]`) :
+  1. illumination par voxels sautée : 32 lectures 3D par pixel dans une grille que nous ne remplissons jamais ;
+  2. ni ombre ni reflet pour une surface qui tourne le dos à la lampe, ou hors de sa portée ;
+  3. le filtre d'ombre complet seulement au bord des ombres : ailleurs, 5 lectures suffisent.
+- **Résultat** : 30,2 -> 9,4 ms (`docs/MESURES_S4_THILT.md`), sous le budget de 13,9 ms, sans pixel visiblement différent
+  sur deux points de vue comparés (écart moyen 0,0 sur 255).
+- **Limite** : recopier les shaders du moteur effacerait ces changements ; et si l'on remplit un jour la grille de voxels,
+  il faut retirer la ligne correspondante de `NkVoxelAO.glsli`.

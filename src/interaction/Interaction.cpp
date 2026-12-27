@@ -78,6 +78,49 @@ namespace interaction {
 		return true;
 	}
 
+	namespace {
+		bool DansZones(const Zone *z, int n, float x, float y) {
+			for (int i = 0; i < n; ++i)
+				if (x >= z[i].x0 && x <= z[i].x1 && y >= z[i].z0 && y <= z[i].z1) return true;
+			return false;
+		}
+		// De combien le corps est enfoncé dans l'emprise d'un meuble (0 s'il est dehors).
+		float Enfoncement(const Objet &o, float x, float z) {
+			float hx, hz;
+			DemiEmprise(o, o.quarts, hx, hz);
+			const float dx = hx + kRayonCorps - Abs(x - o.x), dz = hz + kRayonCorps - Abs(z - o.z);
+			if (dx <= 0.f || dz <= 0.f) return 0.f;
+			return dx < dz ? dx : dz;
+		}
+	} // namespace
+
+	Vec3 Marcher(const Zone *zones, int nZones, const Objet *objets, int n, int tenu, const Vec3 &avant, const Vec3 &voulu, bool &bloque) {
+		bloque = false;
+		if (!DansZones(zones, nZones, avant.x, avant.z)) return voulu; // départ hors des zones (pose figée) : on ne retient pas
+		auto libre = [&](float ax, float az, float x, float z) {
+			if (!DansZones(zones, nZones, x, z)) return false;
+			for (int i = 0; i < n; ++i) {
+				if (i == tenu || objets[i].bas || objets[i].petit) continue;
+				// Déjà contre un meuble (on part au bord du lit) : on peut s'en écarter ou le longer, pas s'y enfoncer.
+				if (Enfoncement(objets[i], x, z) > Enfoncement(objets[i], ax, az) + 1e-5f) return false;
+			}
+			return true;
+		};
+		const float dx = voulu.x - avant.x, dz = voulu.z - avant.z;
+		const float longueur = nkentseu::math::NkSqrt(dx * dx + dz * dz);
+		const int pas = 1 + int(longueur / 0.05f);
+		Vec3 p = avant;
+		p.y = voulu.y;
+		for (int k = 0; k < pas; ++k) {
+			const float x = p.x + dx / pas, z = p.z + dz / pas;
+			if (libre(p.x, p.z, x, z)) { p.x = x; p.z = z; continue; }
+			bloque = true;
+			if (libre(p.x, p.z, x, p.z)) p.x = x;
+			else if (libre(p.x, p.z, p.x, z)) p.z = z;
+		}
+		return p;
+	}
+
 	Manipulateur::Manipulateur(Objet *objets, int n, float largeurPiece, float longueurPiece)
 		: mObjets(objets), mN(n < kMaxObjets ? n : kMaxObjets),
 		  mDemiLargeur(0.5f * largeurPiece), mDemiLongueur(0.5f * longueurPiece) {

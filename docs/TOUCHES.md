@@ -19,6 +19,9 @@ intentions (saisir, se téléporter…), c'est NKXR qui les relie au matériel.
 | Maj gauche | Aller plus vite (avec ZQSD) | — |
 | Clic gauche, rayon sur le sol | **Se téléporter** au point visé (refusé hors de la pièce et dans un meuble, D7) | Gâchette droite |
 
+On ne traverse ni les murs, ni les meubles, ni le sol, ni le plafond : on s'arrête à 20 cm et on glisse le long (D22). On
+sort de la chambre par la porte. Les pas s'entendent, étouffés sur le tapis.
+
 ## Saisir et ranger les meubles et les objets
 
 Le rayon bleu part de la main droite simulée, un peu sous le regard. Ce qu'il vise est **détouré en doré** et nommé

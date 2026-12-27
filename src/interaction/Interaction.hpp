@@ -38,6 +38,15 @@ namespace interaction {
 	// Le point du sol (y = 0) vise, si le rayon descend et l'atteint avant 'portee'.
 	bool ViserSol(const Rayon &r, float portee, Vec3 &point, float &distance);
 
+	// Une zone du sol où la tête peut se trouver, DÉJÀ réduite du rayon du corps (murs, montants de porte).
+	struct Zone { float x0, x1, z0, z1; };
+	constexpr float kRayonCorps = 0.20f; // demi-largeur d'une personne : on s'arrête à 20 cm d'un mur ou d'un meuble
+
+	// Déplacement continu retenu par les murs et les meubles (D22) : avance de 'avant' vers 'voulu' par pas de 5 cm
+	// (aucune vitesse ne fait sauter un mur), en glissant le long de l'obstacle. Un tapis ou un petit objet ne bloque
+	// pas ; le meuble 'tenu' non plus. Seuls x et z sont traités. 'bloque' : le chemin n'a pas pu être suivi en entier.
+	Vec3 Marcher(const Zone *zones, int nZones, const Objet *objets, int n, int tenu, const Vec3 &avant, const Vec3 &voulu, bool &bloque);
+
 	class Manipulateur {
 		public:
 			static constexpr float kPortee = 6.f;           // longueur du rayon de visee (m)
