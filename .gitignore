@@ -17,6 +17,8 @@ Build/
 # Journaux d'exécution du moteur : régénérés à chaque lancement
 /VR-project/logs/
 *.log
+/VR-project/Resources/room_state.txt
+/VR-project/Resources/room_state.txt.tmp
 
 # IDE et système
 .vscode/

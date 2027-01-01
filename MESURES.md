@@ -10,6 +10,8 @@ Chaque chiffre avec sa machine, sa méthode et sa date.
 - Chronomètre : `NkChrono::Now()` (nanosecondes). Statistiques : moyenne, médiane, 95e centile (p95), max.
 - Le rapport s'écrit dans `VR-project/mesures_image.txt`, le dossier de travail du workspace Jenga.
 - Pour les comparaisons, une seule instance est exécutée à la fois ; le rapport indique `stereo` et `readback`.
+- Le rapport relève aussi l'API, le renderer, le vendeur et la version du GPU réellement sélectionné, la VRAM,
+  l'identifiant du processeur, le secteur/batterie, le GUID du profil d'alimentation Windows et la pose fixe.
 - Budget par image : **13,889 ms à 72 Hz** ; **11,111 ms à 90 Hz**.
 - Le champ `optimise=` dit si le compilateur a optimisé le programme (`oui` ou `non`).
 
@@ -107,6 +109,48 @@ par l'absence de lecture CPU et l'allocation théorique évitable.
 Le diagnostic mono/stéréo estime le second rendu d'œil, mais ne constitue pas un mode mono XR complet : médiane de
 TRAVAIL de 16,403 ms en Debug et 32,870 ms en Release en mono. Les runs stéréo varient fortement ; ne pas interpréter
 leur différence avec le mono comme une mesure précise du coût GPU de l'œil droit.
+
+### Protocole de comparaison stabilisé
+Le protocole de Ludovic (THILT, 19/12) fige la pose avec `NK_XR_SIM_POSE=160,-15,0.4,1.6,-1.6`. Il est repris pour
+chaque essai afin de garder le même cadrage. La machine de Siméon expose une Intel HD Graphics 630 et une GeForce GTX
+1050 Ti ; choisir le mode « hautes performances » pour l'application dans les paramètres graphiques Windows et vérifier
+le renderer/GPU indiqué par le nouveau rapport. Brancher le PC, garder le même profil d'alimentation Windows et fermer
+les autres applications sollicitant le GPU. Le profil actuellement actif est « Utilisation normale » (GUID
+`381b4222-f694-41f0-9685-ff5bb260df2e`).
+
+Pour chaque configuration, reconstruire puis lancer avec `VR_MEASURE_EXIT=1`, `VR_BACKEND=opengl`, la pose ci-dessus,
+stéréo active et `VR_READBACK=0`. Faire plusieurs répétitions, une seule instance à la fois, en alternant Debug et
+Release ; comparer les médianes et les p95, jamais un seul run. Le champ `hz_affichage` vient de la fréquence simulée
+NKXR (72 Hz par défaut), pas de la fréquence physique de l'écran.
+
+#### Répétitions contrôlées (01/01/2027)
+Quatre runs par configuration, alternés Debug/Release. Conditions communes : SUNSET, GeForce GTX 1050 Ti,
+OpenGL 4.6 / pilote 581.57, i5-7300HQ, secteur, profil « Utilisation normale » (GUID ci-dessus), pose fixe du binôme,
+640×714 px par œil, 72 Hz simulés, stéréo, readback désactivé, 120 images d'échauffement et 600 mesurées.
+La VRAM n'est pas exposée par le device OpenGL du kit ; elle est notée indisponible.
+
+| Config. | Run | PÉRIODE moy / méd / p95 / max (ms) | TRAVAIL moy / méd / p95 / max (ms) |
+|---|---:|---|---|
+| Debug | D1 | 23,091 / 23,055 / 24,093 / 25,105 | 22,820 / 22,798 / 23,853 / 24,879 |
+| Debug | D2 | 22,816 / 22,982 / 24,082 / 28,865 | 22,443 / 22,646 / 23,660 / 24,595 |
+| Debug | D3 | 23,615 / 22,979 / 24,649 / 332,128 | 22,943 / 22,562 / 23,878 / 331,934 |
+| Debug | D4 | 23,015 / 23,000 / 26,233 / 46,602 | 22,526 / 22,694 / 25,131 / 44,348 |
+| Release | R1 | 67,910 / 62,518 / 83,604 / 324,678 | 67,699 / 62,321 / 83,410 / 324,482 |
+| Release | R2 | 69,764 / 62,979 / 88,922 / 353,153 | 69,602 / 62,801 / 89,553 / 352,928 |
+| Release | R3 | 91,309 / 69,178 / 183,565 / 1 124,536 | 91,017 / 68,993 / 183,158 / 1 123,325 |
+| Release | R4 | 137,077 / 77,255 / 513,908 / 1 541,549 | 136,663 / 76,929 / 512,682 / 1 541,348 |
+
+Les quatre médianes Debug restent autour de 23 ms. Les médianes Release vont de 62,5 à 77,3 ms, avec des p95 et des
+maxima très dispersés. Dans ces répétitions, le GPU sélectionné, l'alimentation secteur, le profil Windows et la pose
+ne changent pas ; ils n'expliquent donc pas l'écart observé ici. La fréquence GPU/CPU, la température et la charge
+d'arrière-plan ne sont pas relevées : la cause du ralentissement Release reste à établir. Les médianes dépassent toutes
+le budget de 13,889 ms à 72 Hz ; aucun gain de performance n'est revendiqué.
+
+Les anciennes mesures S4 ne consignaient ni GPU renderer, ni secteur, ni profil d'alimentation, ni pose fixe. Elles ne
+permettent donc pas de déterminer rétroactivement pourquoi certaines médianes Release sont passées d'environ 19 ms à
+63 ms. La coexistence de deux GPU et un profil équilibré rendent le GPU actif et l'état d'alimentation plausibles à
+contrôler, mais ne prouvent pas qu'ils en étaient la cause. Les répétitions récentes montrent que l'écart et la
+dispersion Release persistent sous les conditions consignées.
 
 ## S4 — audio spatial
 La source tic-tac est positionnelle et l'orientation de l'écouteur suit la tête. L'API confirme le calcul attendu du côté

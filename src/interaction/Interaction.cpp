@@ -81,8 +81,17 @@ namespace interaction {
 	Manipulateur::Manipulateur(Objet *objets, int n, float largeurPiece, float longueurPiece)
 		: mObjets(objets), mN(n < kMaxObjets ? n : kMaxObjets),
 		  mDemiLargeur(0.5f * largeurPiece), mDemiLongueur(0.5f * longueurPiece) {
-		for (int i = 0; i < mN; ++i) if (mObjets[i].petit) Poser(i);
+		RecalculerSupports();
 		for (int i = 0; i < mN; ++i) mDepart[i] = mObjets[i];
+	}
+
+	void Manipulateur::RecalculerSupports() {
+		for (int i = 0; i < mN; ++i) if (mObjets[i].petit) Poser(i);
+	}
+
+	void Manipulateur::AnnulerSaisie() {
+		mTenu = -1;
+		mRefus = false;
 	}
 
 	void Manipulateur::Poser(int i) {

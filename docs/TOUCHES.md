@@ -30,6 +30,11 @@ dans l'aide en haut à gauche (« Vise : … »).
 | Flèche haut / flèche bas (en tenant) | Éloigner / rapprocher l'objet tenu | Stick gauche |
 | J / L (en tenant) | Tourner l'objet d'un quart de tour | Stick droit |
 | R | Remettre meubles et objets à leur place de départ | — |
+| F5 | Sauvegarder l'aménagement courant | — |
+| F9 | Recharger le dernier aménagement sauvegardé | — |
+
+Une sauvegarde valide est également rechargée au démarrage. Elle se trouve dans `Resources/room_state.txt`, relativement
+au dossier de lancement ; `R` remet la disposition initiale sans supprimer ce fichier.
 
 Ce qui se saisit :
 - les **meubles** : lit, armoire, table de chevet, chaise, tapis. Un meuble tenu devient **vert** ; il ne sort pas de

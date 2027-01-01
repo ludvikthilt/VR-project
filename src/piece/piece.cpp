@@ -26,12 +26,21 @@
 #include "rendu/Decor.hpp"
 #include "panneau/Panneau.hpp"
 #include "son/Son.hpp"
+#include "piece/Sauvegarde.hpp"
 
 #include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
 #include <cstdlib>  // getenv
 #include <cstring>  // strcmp
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <GL/gl.h>
 extern "C" __declspec(dllimport) char *__stdcall GetCommandLineA(void); // ligne de commande = chemin de l'exe, donc la configuration
 #endif
 
@@ -253,11 +262,45 @@ namespace {
 	//   TRAVAIL = BeginFrame -> EndFrame, SANS l'attente (ce que COÛTE votre code).
 	constexpr int kEchauffement = 120; // images ignorées (chargement, caches)
 	constexpr int kEchantillons = 600; // images mesurées
+	const char kSauvegardeChemin[] = "Resources/room_state.txt";
 	double gPeriode[kEchantillons];
 	double gTravail[kEchantillons];
 	int gN = 0;
+	char gEtatSauvegarde[128] = "F5 sauvegarder | F9 recharger";
 
 	uint64 MaintenantNs() { return uint64(NkChrono::Now().nanoseconds); }
+
+	void InformationsAlimentation(char *plan, size_t taillePlan, char *secteur, size_t tailleSecteur) {
+		snprintf(plan, taillePlan, "indisponible");
+		snprintf(secteur, tailleSecteur, "indisponible");
+#ifdef _WIN32
+		SYSTEM_POWER_STATUS status{};
+		if (GetSystemPowerStatus(&status)) {
+			const char *nomSecteur = status.ACLineStatus == 1 ? "secteur" :
+									 status.ACLineStatus == 0 ? "batterie" : "inconnu";
+			snprintf(secteur, tailleSecteur, "%s", nomSecteur);
+		}
+
+		HMODULE powrprof = LoadLibraryW(L"powrprof.dll");
+		if (powrprof) {
+			using GetActiveScheme = DWORD(WINAPI *)(HKEY, GUID **);
+			auto getActiveScheme = reinterpret_cast<GetActiveScheme>(GetProcAddress(powrprof, "PowerGetActiveScheme"));
+			GUID *active = nullptr;
+			if (getActiveScheme && getActiveScheme(nullptr, &active) == ERROR_SUCCESS && active) {
+				snprintf(plan, taillePlan, "%08lX-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X",
+						 static_cast<unsigned long>(active->Data1), active->Data2, active->Data3,
+						 active->Data4[0], active->Data4[1], active->Data4[2], active->Data4[3],
+						 active->Data4[4], active->Data4[5], active->Data4[6], active->Data4[7]);
+				LocalFree(active);
+			}
+			FreeLibrary(powrprof);
+		}
+#endif
+	}
+
+	const char *ValeurOuInconnue(const char *valeur) {
+		return valeur && *valeur ? valeur : "indisponible";
+	}
 
 	bool VariableActive(const char *nom) {
 		const char *valeur = getenv(nom);
@@ -283,7 +326,8 @@ namespace {
 		return { somme / n, tmp[(n - 1) / 2], tmp[i95], tmp[n - 1] };
 	}
 
-	void EcrireRapport(const char *systeme, uint32 eyeW, uint32 eyeH, float32 hz, bool stereo, bool readback) {
+	void EcrireRapport(const char *systeme, uint32 eyeW, uint32 eyeH, float32 hz, bool stereo, bool readback,
+					   const NkContextInfo &gpu) {
 		const Stat p = Resumer(gPeriode, gN), t = Resumer(gTravail, gN);
 		const uint64 readbackOctetsEstimes =
 			readback ? uint64(eyeW) * uint64(eyeH) * 4u * nkxr::NK_XR_EYE_COUNT : 0u;
@@ -302,18 +346,41 @@ namespace {
 		const char *machine = getenv("COMPUTERNAME");
 		if (!machine) machine = getenv("HOSTNAME");
 		if (!machine) machine = "machine-inconnue";
-		char buf[1024];
+		char planAlimentation[64], secteur[32];
+		InformationsAlimentation(planAlimentation, sizeof(planAlimentation), secteur, sizeof(secteur));
+		const char *pose = getenv("NK_XR_SIM_POSE");
+		const char *processeur = getenv("PROCESSOR_IDENTIFIER");
+		char vram[32];
+		if (gpu.vramMB) snprintf(vram, sizeof(vram), "%u", gpu.vramMB);
+		else snprintf(vram, sizeof(vram), "indisponible");
+		char buf[2048];
 		snprintf(buf, sizeof(buf),
-				 "machine=%s config=%s optimise=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d stereo=%s readback=%s readback_estime_octets=%llu\n"
+				 "machine=%s config=%s optimise=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d "
+				 "stereo=%s readback=%s readback_estime_octets=%llu\n"
+				 "api=%s renderer=\"%s\" gpu_vendor=\"%s\" gpu_version=\"%s\" vram_mo=%s "
+				 "processeur=\"%s\" alimentation=%s plan_alimentation=%s "
+				 "pose_fixe=%s pose=\"%.120s\" backend_demande=%s\n"
 				 "PERIODE ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
 				 "TRAVAIL ms : moyenne %.3f  mediane %.3f  p95 %.3f  max %.3f\n"
 				 "budget a 72 Hz = 13.889 ms ; a 90 Hz = 11.111 ms\n",
 				 machine, config, optimise, systeme, eyeW, eyeH, hz, gN,
 				 stereo ? "oui" : "non", readback ? "oui" : "non",
 				 static_cast<unsigned long long>(readbackOctetsEstimes),
+				 NkGraphicsApiName(gpu.api), ValeurOuInconnue(gpu.renderer), ValeurOuInconnue(gpu.vendor),
+				 ValeurOuInconnue(gpu.version), vram, ValeurOuInconnue(processeur),
+				 secteur, planAlimentation, pose && *pose ? "oui" : "non", pose ? pose : "",
+				 ValeurOuInconnue(getenv("VR_BACKEND")),
 				 p.moy, p.med, p.p95, p.max, t.moy, t.med, t.p95, t.max);
 		logger.Infof("[ChambreVR] RAPPORT D'IMAGE\n%s", buf);
-		if (FILE *f = fopen("mesures_image.txt", "w")) { fputs(buf, f); fclose(f); }
+		FILE *f = fopen("mesures_image.txt", "w");
+		if (!f) {
+			logger.Error("[ChambreVR] Impossible d'ouvrir mesures_image.txt pour ecrire le rapport.");
+		} else {
+			const bool ecritureOk = fputs(buf, f) >= 0;
+			const bool fermetureOk = fclose(f) == 0;
+			if (!ecritureOk || !fermetureOk)
+				logger.Error("[ChambreVR] Echec d'ecriture du rapport mesures_image.txt.");
+		}
 	}
 
 } // namespace
@@ -385,9 +452,23 @@ int nkmain(const NkEntryState &state) {
 	if (!rMain) { logger.Error("[ChambreVR] Compositeur KO"); return 3; }
 
 	const nkxr::NkXrSystemInfo xrInfo = xrSession->GetSystemInfo();
+	NkContextInfo gpuInfo = device->GetContextInfo();
+#ifdef _WIN32
+	if (gpuInfo.api == NkGraphicsApi::NK_GFX_API_OPENGL) {
+		if (!gpuInfo.renderer || !*gpuInfo.renderer)
+			gpuInfo.renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
+		if (!gpuInfo.vendor || !*gpuInfo.vendor)
+			gpuInfo.vendor = reinterpret_cast<const char *>(glGetString(GL_VENDOR));
+		if (!gpuInfo.version || !*gpuInfo.version)
+			gpuInfo.version = reinterpret_cast<const char *>(glGetString(GL_VERSION));
+	}
+#endif
 	const uint32 eyeW = W / 2, eyeH = H; // simulateur : une demi-fenêtre par œil
 	logger.Infof("[ChambreVR] Système : %s | oeil %ux%u | chambre %.2f x %.2f x %.2f m\n",
 				 xrInfo.systemName, eyeW, eyeH, piece::kLargeur, piece::kLongueur, piece::kHauteur);
+	logger.Infof("[ChambreVR] GPU reel : %s | renderer=%s | vendeur=%s | version=%s\n",
+				 NkGraphicsApiName(gpuInfo.api), ValeurOuInconnue(gpuInfo.renderer),
+				 ValeurOuInconnue(gpuInfo.vendor), ValeurOuInconnue(gpuInfo.version));
 
 	// ── 3) Une cible + un renderer 3D par œil ────────────────────────────────────
 	NkOffscreenTarget *eyeTargets[nkxr::NK_XR_EYE_COUNT] = { nullptr, nullptr };
@@ -485,6 +566,16 @@ int nkmain(const NkEntryState &state) {
 		objets[i].petit = m.petit;
 		if (!meubleOk[i]) { objets[i].largeur = 0.f; objets[i].profondeur = 0.f; }
 	}
+	char erreurSauvegarde[256]{};
+	const sauvegarde::Resultat chargementInitial = sauvegarde::Charger(
+		kSauvegardeChemin, objets, kNbMeubles, piece::kLargeur, piece::kLongueur,
+		erreurSauvegarde, sizeof(erreurSauvegarde));
+	if (chargementInitial == sauvegarde::Resultat::Chargee)
+		logger.Info("[Sauvegarde] Amenagement charge depuis Resources/room_state.txt.");
+	else if (chargementInitial == sauvegarde::Resultat::Absente)
+		logger.Info("[Sauvegarde] Aucune sauvegarde : amenagement initial utilise.");
+	else
+		logger.Errorf("[Sauvegarde] Chargement refuse, amenagement initial conserve : %s\n", erreurSauvegarde);
 	interaction::Manipulateur manip(objets, kNbMeubles, piece::kLargeur, piece::kLongueur);
 
 	// ── 4) Événements : Échap = sortie propre, PgUp/PgDn = écart interpupillaire, R = meubles à leur place de départ ─
@@ -498,6 +589,32 @@ int nkmain(const NkEntryState &state) {
 		if (k == NkKey::NK_PAGE_UP)   { ipd = math::NkClamp(ipd + 0.001f, 0.050f, 0.075f); }
 		if (k == NkKey::NK_PAGE_DOWN) { ipd = math::NkClamp(ipd - 0.001f, 0.050f, 0.075f); }
 		if (k == NkKey::NK_R) { manip.Reinitialiser(); }
+		if (k == NkKey::NK_F5) {
+			char erreur[256]{};
+			if (sauvegarde::Enregistrer(kSauvegardeChemin, objets, kNbMeubles, piece::kLargeur, piece::kLongueur,
+										erreur, sizeof(erreur))) {
+				snprintf(gEtatSauvegarde, sizeof(gEtatSauvegarde), "Amenagement sauvegarde (F5)");
+				logger.Info("[Sauvegarde] Amenagement sauvegarde.");
+			} else {
+				snprintf(gEtatSauvegarde, sizeof(gEtatSauvegarde), "Echec sauvegarde : %.90s", erreur);
+				logger.Errorf("[Sauvegarde] Echec de sauvegarde : %s\n", erreur);
+			}
+		}
+		if (k == NkKey::NK_F9) {
+			char erreur[256]{};
+			const sauvegarde::Resultat resultat = sauvegarde::Charger(
+				kSauvegardeChemin, objets, kNbMeubles, piece::kLargeur, piece::kLongueur, erreur, sizeof(erreur));
+			if (resultat == sauvegarde::Resultat::Chargee) {
+				manip.AnnulerSaisie();
+				manip.RecalculerSupports();
+				snprintf(gEtatSauvegarde, sizeof(gEtatSauvegarde), "Amenagement recharge (F9)");
+				logger.Info("[Sauvegarde] Amenagement recharge.");
+			} else {
+				const char *message = resultat == sauvegarde::Resultat::Absente ? "aucune sauvegarde" : erreur;
+				snprintf(gEtatSauvegarde, sizeof(gEtatSauvegarde), "Echec rechargement : %.90s", message);
+				logger.Errorf("[Sauvegarde] Echec de rechargement : %s\n", message);
+			}
+		}
 	});
 	window.ShowMouse(false);
 	window.ClipMouseToClient(true);
@@ -741,7 +858,8 @@ int nkmain(const NkEntryState &state) {
 				}
 				overlay->DrawText({ 12.f, 80.f }, ligne);
 				overlay->DrawText({ 12.f, 100.f }, "Clic droit maintenu : saisir | Fleches haut/bas : eloigner/rapprocher | J/L : tourner");
-				overlay->DrawText({ 12.f, 120.f }, "Clic gauche au sol : se teleporter | R : meubles a leur place de depart");
+				overlay->DrawText({ 12.f, 120.f }, "Teleportation : clic gauche | R : depart | F5 : sauvegarder | F9 : recharger");
+				overlay->DrawText({ 12.f, 160.f }, gEtatSauvegarde);
 				overlay->EndOverlay();
 			}
 			rMain->Present();
@@ -775,7 +893,7 @@ int nkmain(const NkEntryState &state) {
 		}
 		if (gN == kEchantillons && !rapportEcrit) {
 			rapportEcrit = true;
-			EcrireRapport(xrInfo.systemName, eyeW, eyeH, 72.f /* NK_XR_SIM_HZ par défaut */, stereo, readback);
+			EcrireRapport(xrInfo.systemName, eyeW, eyeH, xrDesc.simulator.displayHz, stereo, readback, gpuInfo);
 			if (mesurePuisQuitter) running = false;
 		}
 	}

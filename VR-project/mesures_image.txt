@@ -1,4 +1,5 @@
 machine=SUNSET config=Release optimise=oui systeme="NKXR Simulator" oeil=640x714 hz_affichage=72 images=600 stereo=oui readback=non readback_estime_octets=0
-PERIODE ms : moyenne 66.732  mediane 62.784  p95 77.601  max 382.135
-TRAVAIL ms : moyenne 66.499  mediane 62.588  p95 77.434  max 381.902
+api=OpenGL renderer="NVIDIA GeForce GTX 1050 Ti/PCIe/SSE2" gpu_vendor="NVIDIA Corporation" gpu_version="4.6.0 NVIDIA 581.57" vram_mo=indisponible processeur="Intel64 Family 6 Model 158 Stepping 9, GenuineIntel" alimentation=secteur plan_alimentation=381B4222-F694-41F0-9685-FF5BB260DF2E pose_fixe=oui pose="160,-15,0.4,1.6,-1.6" backend_demande=opengl
+PERIODE ms : moyenne 137.077  mediane 77.255  p95 513.908  max 1541.549
+TRAVAIL ms : moyenne 136.663  mediane 76.929  p95 512.682  max 1541.348
 budget a 72 Hz = 13.889 ms ; a 90 Hz = 11.111 ms

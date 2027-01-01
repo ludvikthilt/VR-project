@@ -59,6 +59,10 @@ namespace interaction {
 
 			// Remet chaque objet a la place qu'il avait a la construction.
 			void Reinitialiser();
+			// Recalcule la hauteur et le support des petits objets après un chargement.
+			void RecalculerSupports();
+			// Relâche l'objet tenu après un rechargement de l'aménagement.
+			void AnnulerSaisie();
 
 			int Vise() const { return mVise; }
 			int Tenu() const { return mTenu; }

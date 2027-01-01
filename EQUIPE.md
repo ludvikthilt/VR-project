@@ -20,7 +20,7 @@ Classe : **ANI-IA-4087**
 | Interface | `src/panneau/`, `src/son/`, intégration dans `src/piece/piece.cpp` | Panneau d'aide dans l'espace et tic-tac placé ; mode nuit, veilleuse et barres d'appui à réaliser | NOUHOUM NZOUPE Siméon (23P001) | S3 |
 | Intégration et mesures S4 | `src/piece/piece.cpp`, `MESURES.md` | Consolidation de l'arbre source, diagnostic mono/stéréo et readback, mesures | NOUHOUM NZOUPE Siméon (23P001) | S4 |
 | Trajet et obstacles (propre à VR-10) | `src/piece/` | Trajet lit → porte tracé au sol, largeur libre la plus étroite, obstacles bas marqués | NOUHOUM NZOUPE Siméon (23P001) | S3–S4 |
-| Sauvegarde | `src/piece/` | La pièce s'enregistre et se recharge | TETKA Ludovic Thibaud (23P003) | S5 |
+| Sauvegarde | `src/piece/Sauvegarde.hpp`, `src/piece/Sauvegarde.cpp` | Enregistrer et recharger les positions et orientations des meubles et petits objets | TETKA Ludovic Thibaud (23P003) | S5 |
 | Mesures et performances | `MESURES.md` | Temps d'image, prédiction de pose, coût de la stéréo | Chaque membre sur sa machine | S1, S4 |
 
 Changement de répartition au jalon 3 (19 décembre 2026, d'un commun accord) : Siméon avait déjà le code du panneau

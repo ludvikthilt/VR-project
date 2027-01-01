@@ -67,7 +67,13 @@ La liste complète, avec les équivalents sur casque, est dans `docs/TOUCHES.md`
 | J / L | Tourner le meuble tenu d'un quart de tour (stick droit) |
 | Clic gauche, rayon sur le sol | Se téléporter au point visé (gâchette) |
 | R | Remettre les meubles à leur place de départ |
+| F5 | Sauvegarder l’aménagement courant dans `Resources/room_state.txt` |
+| F9 | Recharger la dernière sauvegarde |
 | Échap | Quitter proprement |
+
+Au démarrage, une sauvegarde valide est rechargée automatiquement. Le fichier conserve la position et l’orientation
+des meubles et petits objets ; la hauteur et le support des petits objets sont recalculés. `R` réinitialise la scène
+pour la session en cours sans effacer la sauvegarde.
 
 Le rayon bleu part de la main droite simulée (sous le regard, un peu à droite). Le meuble visé est détouré en doré ; le
 meuble tenu devient vert, et rouge quand la place demandée est prise (mur ou autre meuble, décision D8). Un petit objet
@@ -88,8 +94,10 @@ ne constitue ni un mode mono XR complet ni une configuration de jeu.
     $env:VR_MONO_TEST = "1" # comparaison stéréo / mono
     jenga run --config Debug
 
-Le rapport enregistre les conditions `stereo` et `readback` avec les statistiques. Refaire les essais avec
-`--config Release` pour comparer les deux configurations. Retirez les variables d'environnement après les mesures.
+Le rapport enregistre les conditions `stereo` et `readback`, le GPU réellement utilisé, le backend, la pose simulée,
+le processeur, le mode d’alimentation et le GUID du profil Windows avec les statistiques. Pour comparer Debug et
+Release, reprendre la pose fixe, le même GPU et les mêmes conditions d’alimentation décrits dans `MESURES.md`.
+Retirez les variables d'environnement après les mesures.
 
 ## Organisation du dépôt
 | Fichier / dossier | Contenu |
@@ -102,6 +110,7 @@ Le rapport enregistre les conditions `stereo` et `readback` avec les statistique
 | `docs/TOUCHES.md` | Toutes les touches : regarder, se déplacer, saisir, régler, quitter (simulateur et casque) |
 | `docs/PIECE.md` | Plan coté, mètre virtuel, mobilier |
 | `src/piece/piece.cpp` | Chambre, point d'entrée NKXR, rendu stéréo et mesures |
+| `src/piece/Sauvegarde.hpp`, `src/piece/Sauvegarde.cpp` | Sauvegarde versionnée et validation de l'aménagement |
 | `src/interaction/` | Interaction avec les meubles et téléportation (module de Ludovic) |
 | `src/panneau/` | Panneau d'aide dans l'espace, projeté séparément dans chaque œil |
 | `src/rendu/` | Décor, matériaux et éclairage |
