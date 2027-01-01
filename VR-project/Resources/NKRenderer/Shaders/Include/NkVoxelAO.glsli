@@ -76,6 +76,9 @@ float NkVoxelConeTrace(vec3 origin, vec3 dir) {
 // de la radiance incidente. C'est ce qui remplace l'ambiant uniforme : une
 // surface pres d'un mur rouge eclaire recoit reellement du rouge.
 vec4 NkComputeVoxelGI(vec3 worldPos, vec3 N) {
+    // [VR-10, D24] La chambre n'enregistre aucun occulteur (GetVoxelAO()->RegisterOccluder) : la grille est vide et les
+    // 4 cones de 8 lectures 3D par pixel rendaient toujours (0, 0, 0, 1). Retirer cette ligne si on remplit la grille.
+    if (true) return vec4(0.0, 0.0, 0.0, 1.0);
     vec3 T = abs(N.y) < 0.99 ? normalize(cross(vec3(0.0, 1.0, 0.0), N))
                               : vec3(1.0, 0.0, 0.0);
     vec3 B = normalize(cross(N, T));

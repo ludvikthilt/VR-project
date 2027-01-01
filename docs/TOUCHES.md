@@ -19,6 +19,9 @@ intentions (saisir, se téléporter…), c'est NKXR qui les relie au matériel.
 | Maj gauche | Aller plus vite (avec ZQSD) | — |
 | Clic gauche, rayon sur le sol | **Se téléporter** au point visé (refusé hors de la pièce et dans un meuble, D7) | Gâchette droite |
 
+On ne traverse ni les murs, ni les meubles, ni le sol, ni le plafond : on s'arrête à 20 cm et on glisse le long (D22). On
+sort de la chambre par la porte. Les pas s'entendent, étouffés sur le tapis.
+
 ## Saisir et ranger les meubles et les objets
 
 Le rayon bleu part de la main droite simulée, un peu sous le regard. Ce qu'il vise est **détouré en doré** et nommé
@@ -57,6 +60,8 @@ Ce qui se saisit :
 |---|---|
 | `VR_BACKEND` | `opengl` (défaut), `vulkan`, `dx12`, `dx11` ou `auto` (D3) |
 | `NK_XR_SIM_POSE` | Tête figée : `lacet,tangage,x,y,z` (degrés, mètres), par exemple `160,-15,0.4,1.6,-1.6` pour regarder la porte ; sert aux captures et aux mesures comparables |
+| `VR_VSYNC` | `1` réactive la synchronisation de la fenêtre miroir ; désactivée par défaut pour mesurer le rendu sans attente écran |
+| `VR_SANS_DECOR` | `1` retire le décor extérieur/intérieur pour un essai diagnostique, mais garde pièce et meubles |
 
 Exemple (PowerShell) :
 

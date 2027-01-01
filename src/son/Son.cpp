@@ -1,4 +1,5 @@
 #include "son/Son.hpp"
+#include "son/Synthese.hpp"
 
 #include "NKLogger/NkLog.h"
 #include "NKTime/NkChrono.h"
@@ -14,8 +15,8 @@ namespace son {
 			logger.Error("[Son] Moteur audio non demarre : la scene continue sans son");
 			return false;
 		}
-		mTic = audio::AudioGenerator::GenerateTone(1400.f, 0.05f); // « tic » : note aigue breve
-		mToc = audio::AudioGenerator::GenerateTone(900.f, 0.05f);  // « toc » : note plus grave
+		mTic = BattementReveil(true);   // « tic » : choc metallique bref (Synthese.hpp)
+		mToc = BattementReveil(false);  // « toc » : le meme, plus grave
 		mDernier = 0;
 		mProchainTic = true;
 		mActif = true;

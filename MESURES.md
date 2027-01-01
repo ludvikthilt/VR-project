@@ -110,24 +110,32 @@ Le diagnostic mono/stéréo estime le second rendu d'œil, mais ne constitue pas
 TRAVAIL de 16,403 ms en Debug et 32,870 ms en Release en mono. Les runs stéréo varient fortement ; ne pas interpréter
 leur différence avec le mono comme une mesure précise du coût GPU de l'œil droit.
 
-### Protocole de comparaison stabilisé
-Le protocole de Ludovic (THILT, 19/12) fige la pose avec `NK_XR_SIM_POSE=160,-15,0.4,1.6,-1.6`. Il est repris pour
-chaque essai afin de garder le même cadrage. La machine de Siméon expose une Intel HD Graphics 630 et une GeForce GTX
-1050 Ti ; choisir le mode « hautes performances » pour l'application dans les paramètres graphiques Windows et vérifier
-le renderer/GPU indiqué par le nouveau rapport. Brancher le PC, garder le même profil d'alimentation Windows et fermer
-les autres applications sollicitant le GPU. Le profil actuellement actif est « Utilisation normale » (GUID
-`381b4222-f694-41f0-9685-ff5bb260df2e`).
+## S4 — THILT : coût de la stéréo, coût du décor, optimisation (27/12/2026, Ludovic, 23P003)
+GTX 1050, secteur branché, Release, 640×714 par œil, tête figée, 120 images d'échauffement puis 600 mesurées, deux passes en
+ordre inverse. Série de `mesurer.ps1` ; TRAVAIL médian moyen, en ms (détail : `docs/MESURES_S4_THILT.md`).
 
-Pour chaque configuration, reconstruire puis lancer avec `VR_MEASURE_EXIT=1`, `VR_BACKEND=opengl`, la pose ci-dessus,
-stéréo active et `VR_READBACK=0`. Faire plusieurs répétitions, une seule instance à la fois, en alternant Debug et
-Release ; comparer les médianes et les p95, jamais un seul run. Le champ `hz_affichage` vient de la fréquence simulée
-NKXR (72 Hz par défaut), pas de la fréquence physique de l'écran.
+| | Avant | Après (D24) |
+|---|---|---|
+| Deux yeux | 30,17 | **9,43** |
+| Un seul œil | 16,21 | 5,38 |
+| **Coût de la stéréo** | 13,96 | **4,05** |
+| Deux yeux, sans le décor | 21,52 (série précédente) | 7,72 |
+| **Coût du décor** | 6,37 (série précédente) | **1,71** |
 
-#### Répétitions contrôlées (01/01/2027)
-Quatre runs par configuration, alternés Debug/Release. Conditions communes : SUNSET, GeForce GTX 1050 Ti,
-OpenGL 4.6 / pilote 581.57, i5-7300HQ, secteur, profil « Utilisation normale » (GUID ci-dessus), pose fixe du binôme,
-640×714 px par œil, 72 Hz simulés, stéréo, readback désactivé, 120 images d'échauffement et 600 mesurées.
-La VRAM n'est pas exposée par le device OpenGL du kit ; elle est notée indisponible.
+- Le budget de 13,889 ms à 72 Hz est tenu : pire 95e centile 11,44 ms.
+- L'« avant » est pris vsync active, comme l'application tournait : ses temps s'arrondissent au balayage de l'écran (16,2 ms
+  à un œil, 33,7 ms sur une passe). Sans vsync, la série précédente donnait 27,89 ms à deux yeux et 13,18 à un, soit
+  **14,70 ms** de stéréo ; le gain dû aux seuls shaders est donc d'environ 27,9 -> 9,4 ms (-66 %).
+- Fusion du décor : 261 -> 108 envois par œil, mais 26,79 -> 27,74 ms : abandonnée (D21).
+- **Carte graphique** : sur batterie, THILT lance l'application sur sa puce Intel HD 630 (~140 ms, image corrompue) ; ces
+  chiffres sont écartés. Le rapport identifie maintenant la carte pour éviter de comparer deux GPU différents.
+
+### Vérification sur SUNSET avant la correction de la synchronisation (01/01/2027)
+Le protocole reprend la pose fixe de Ludovic (`NK_XR_SIM_POSE=160,-15,0.4,1.6,-1.6`). Quatre lancements par
+configuration, alternés Debug/Release. Conditions communes : GeForce GTX 1050 Ti, OpenGL 4.6 / pilote 581.57,
+i5-7300HQ, secteur, profil « Utilisation normale » (GUID `381b4222-f694-41f0-9685-ff5bb260df2e`), 640×714 px par œil,
+72 Hz simulés, stéréo, readback désactivé, 120 images d'échauffement et 600 mesurées. Ces essais précèdent l'ajout de
+`VR_VSYNC` et l'optimisation D24 ; ils ne sont pas directement comparables aux mesures postérieures.
 
 | Config. | Run | PÉRIODE moy / méd / p95 / max (ms) | TRAVAIL moy / méd / p95 / max (ms) |
 |---|---:|---|---|
@@ -140,17 +148,18 @@ La VRAM n'est pas exposée par le device OpenGL du kit ; elle est notée indispo
 | Release | R3 | 91,309 / 69,178 / 183,565 / 1 124,536 | 91,017 / 68,993 / 183,158 / 1 123,325 |
 | Release | R4 | 137,077 / 77,255 / 513,908 / 1 541,549 | 136,663 / 76,929 / 512,682 / 1 541,348 |
 
-Les quatre médianes Debug restent autour de 23 ms. Les médianes Release vont de 62,5 à 77,3 ms, avec des p95 et des
-maxima très dispersés. Dans ces répétitions, le GPU sélectionné, l'alimentation secteur, le profil Windows et la pose
-ne changent pas ; ils n'expliquent donc pas l'écart observé ici. La fréquence GPU/CPU, la température et la charge
-d'arrière-plan ne sont pas relevées : la cause du ralentissement Release reste à établir. Les médianes dépassent toutes
-le budget de 13,889 ms à 72 Hz ; aucun gain de performance n'est revendiqué.
+Les médianes Debug sont autour de 23 ms, contre 62,5 à 77,3 ms en Release ; les p95 Release sont très dispersés.
+Dans ces essais, GPU, secteur, profil et pose restent constants. Cela exclut un changement de ces facteurs entre ces
+runs, sans mesurer les fréquences, la température ou la charge d'arrière-plan. La découverte de Ludovic sur THILT
+(sélection de la puce Intel sur batterie) explique une autre source d'écarts possibles ; ici, les quatre runs utilisaient
+bien la GTX 1050 Ti sur secteur. Les données indiquent aussi le coût du vsync par image ; les nouveaux essais doivent
+garder `VR_VSYNC` constant et distinguer `PÉRIODE` de `TRAVAIL`.
 
-Les anciennes mesures S4 ne consignaient ni GPU renderer, ni secteur, ni profil d'alimentation, ni pose fixe. Elles ne
-permettent donc pas de déterminer rétroactivement pourquoi certaines médianes Release sont passées d'environ 19 ms à
-63 ms. La coexistence de deux GPU et un profil équilibré rendent le GPU actif et l'état d'alimentation plausibles à
-contrôler, mais ne prouvent pas qu'ils en étaient la cause. Les répétitions récentes montrent que l'écart et la
-dispersion Release persistent sous les conditions consignées.
+### Protocole à appliquer après D24
+Utiliser la pose fixe ci-dessus, `VR_BACKEND=opengl`, `VR_MEASURE_EXIT=1`, stéréo, `VR_READBACK=0`, et garder `VR_VSYNC`
+identique sur Debug et Release (par défaut désactivé ; `VR_VSYNC=1` le réactive). Relever le GPU réellement sélectionné,
+le secteur, le profil d'alimentation, le décor (`VR_SANS_DECOR`) et l'état du vsync. Faire plusieurs répétitions
+alternées ; comparer médianes et p95. `hz_affichage` est le taux du simulateur NKXR (72 Hz), pas celui de l'écran.
 
 ## S4 — audio spatial
 La source tic-tac est positionnelle et l'orientation de l'écouteur suit la tête. L'API confirme le calcul attendu du côté

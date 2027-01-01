@@ -15,7 +15,7 @@ Classe : **ANI-IA-4087**
 |---|---|---|---|---|
 | Pièce | `src/piece/` | Cotes, murs, porte, mètre virtuel, tête et deux yeux (IPD) | TETKA Ludovic Thibaud (23P003) | S1 |
 | Meubles | `VR-project/Resources/Models/` | Chargement des 5 meubles `.obj`, mise à l'échelle, disposition de départ | NOUHOUM NZOUPE Siméon (23P001) | S2 |
-| Interaction | `src/interaction/` | Viser, saisir / poser / déplacer / tourner les meubles, mode de déplacement (téléportation) | TETKA Ludovic Thibaud (23P003) | S3 |
+| Interaction | `src/interaction/`, `src/son/Effets`, `tests/` | Viser, saisir / poser / déplacer / tourner les meubles, téléportation, marche retenue par les murs, sons des gestes | TETKA Ludovic Thibaud (23P003) | S3 |
 | Rendu | `src/rendu/`, `generer_meubles.py`, `generer_textures.py` | Décor de la chambre et jardin, lumières, modèles détaillés, textures et matières, petits objets saisissables | TETKA Ludovic Thibaud (23P003) | S3 |
 | Interface | `src/panneau/`, `src/son/`, intégration dans `src/piece/piece.cpp` | Panneau d'aide dans l'espace et tic-tac placé ; mode nuit, veilleuse et barres d'appui à réaliser | NOUHOUM NZOUPE Siméon (23P001) | S3 |
 | Intégration et mesures S4 | `src/piece/piece.cpp`, `MESURES.md` | Consolidation de l'arbre source, diagnostic mono/stéréo et readback, mesures | NOUHOUM NZOUPE Siméon (23P001) | S4 |

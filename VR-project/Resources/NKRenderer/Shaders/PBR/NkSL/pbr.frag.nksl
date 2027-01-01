@@ -528,6 +528,9 @@ void main() {
     // beaucoup compterait autant qu'une lumiere forte qui ombre peu.
     vec3 LoLit = vec3(0.0);
 
+    // [VR-10, D24] Derivees prises AVANT la boucle : un « continue » les rendrait indefinies au bord des surfaces.
+    vec3 dWdx10 = dFdx(vWorldPos);
+    vec3 dWdy10 = dFdy(vWorldPos);
     for (int i = 0; i < uLights.count && i < 32; i++) {
         int   lt  = int(uLights.positions[i].w);
         vec3  L;
@@ -742,9 +745,13 @@ void main() {
             }
         }
 
+        // [VR-10, D24] Lampe hors de portee, ou surface qui lui tourne le dos : sa contribution est exactement nulle
+        // (NdL = 0, et la diffusion sous la surface s'annule sous -subsurface). Ni ombre ni reflet a calculer.
+        if (lt != 3 && (att <= 0.0 || dot(N, L) <= -max(uMat.subsurface, 0.0))) continue;
+
         float csf = 1.0;
         if (uLights.angles[i].z > 0.5 && uObj.shadowOverrides.x > 0.5) {
-            csf = SampleLightShadowEx(i, vWorldPos, N, L, uObj.shadowOverrides.z);
+            csf = SampleLightShadowExD(i, vWorldPos, N, L, uObj.shadowOverrides.z, dWdx10, dWdy10);
         }
         vec3 H    = normalize(V + L);
         float NdL = max(dot(N, L), 0.0);

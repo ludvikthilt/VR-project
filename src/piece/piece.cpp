@@ -27,6 +27,7 @@
 #include "panneau/Panneau.hpp"
 #include "son/Son.hpp"
 #include "piece/Sauvegarde.hpp"
+#include "son/Effets.hpp"
 
 #include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
 #include <cstdlib>  // getenv
@@ -40,7 +41,9 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-#include <GL/gl.h>
+// Le rapport note la carte réellement utilisée : sur batterie, THILT lance l'application sur sa puce intégrée (Intel HD 630), où
+// l'image est lente et corrompue, bien que l'exécutable exporte NvOptimusEnablement (NkGpuPolicy.cpp). Mesurer sur secteur.
+extern "C" __declspec(dllimport) const unsigned char *__stdcall glGetString(unsigned int);
 extern "C" __declspec(dllimport) char *__stdcall GetCommandLineA(void); // ligne de commande = chemin de l'exe, donc la configuration
 #endif
 
@@ -307,6 +310,8 @@ namespace {
 		return valeur && *valeur && strcmp(valeur, "0") != 0 && strcmp(valeur, "false") != 0;
 	}
 
+	char gCarte[96] = "inconnue"; // carte graphique réellement utilisée : on ne compare pas deux mesures de cartes différentes
+
 	void Trier(double *v, int n) { // tri par insertion : n = 600, largement assez
 		for (int i = 1; i < n; ++i) {
 			const double x = v[i];
@@ -356,7 +361,7 @@ namespace {
 		char buf[2048];
 		snprintf(buf, sizeof(buf),
 				 "machine=%s config=%s optimise=%s systeme=\"%s\" oeil=%ux%u hz_affichage=%.0f images=%d "
-				 "stereo=%s readback=%s readback_estime_octets=%llu\n"
+				 "stereo=%s readback=%s readback_estime_octets=%llu decor=%s vsync=%s secteur=%s carte=\"%s\"\n"
 				 "api=%s renderer=\"%s\" gpu_vendor=\"%s\" gpu_version=\"%s\" vram_mo=%s "
 				 "processeur=\"%s\" alimentation=%s plan_alimentation=%s "
 				 "pose_fixe=%s pose=\"%.120s\" backend_demande=%s\n"
@@ -366,6 +371,8 @@ namespace {
 				 machine, config, optimise, systeme, eyeW, eyeH, hz, gN,
 				 stereo ? "oui" : "non", readback ? "oui" : "non",
 				 static_cast<unsigned long long>(readbackOctetsEstimes),
+				 VariableActive("VR_SANS_DECOR") ? "non" : "oui",
+				 VariableActive("VR_VSYNC") ? "oui" : "non", secteur, gCarte,
 				 NkGraphicsApiName(gpu.api), ValeurOuInconnue(gpu.renderer), ValeurOuInconnue(gpu.vendor),
 				 ValeurOuInconnue(gpu.version), vram, ValeurOuInconnue(processeur),
 				 secteur, planAlimentation, pose && *pose ? "oui" : "non", pose ? pose : "",
@@ -428,6 +435,9 @@ int nkmain(const NkEntryState &state) {
 	// Backend graphique choisi PAR UNE DONNEE (variable VR_BACKEND = vulkan | opengl | dx12 | dx11 | auto).
 	// Defaut : OpenGL (Vulkan n'est pas compile dans les kits ; DX11/DX12 refusent le shader PBR, erreur X4510).
 	// Si le backend voulu ne demarre pas, on retombe sur la detection automatique.
+	// La fenêtre n'est qu'un miroir : le rythme vient de WaitFrame. Attendre EN PLUS l'écran (60 Hz) bloquait chaque image
+	// jusqu'au balayage suivant et comptait cette attente dans le TRAVAIL (D21). VR_VSYNC=1 la rétablit, pour mesurer.
+	if (!VariableActive("VR_VSYNC")) devInfo.context.opengl.swapInterval = NkGLSwapInterval::NK_GL_SWAP_IMMEDIATE;
 	const NkGraphicsApi voulue = ApiVoulue();
 	NkIDevice *device = nullptr;
 	if (voulue != NkGraphicsApi::NK_GFX_API_NONE) {
@@ -445,6 +455,13 @@ int nkmain(const NkEntryState &state) {
 	}
 	if (!device || !device->IsValid()) { logger.Error("[ChambreVR] Device KO"); return 2; }
 
+#ifdef _WIN32
+	if (device->GetApi() == NkGraphicsApi::NK_GFX_API_OPENGL)
+		if (const unsigned char *nomCarte = glGetString(0x1F01u /* GL_RENDERER */)) snprintf(gCarte, sizeof(gCarte), "%s", (const char *)nomCarte);
+#endif
+	logger.Infof("[ChambreVR] Carte graphique : %s\n", gCarte);
+	if (strstr(gCarte, "Intel")) logger.Warn("[ChambreVR] Puce integree : image corrompue et mesures sans valeur. Branchez le secteur, puis relancez.");
+
 	const uint32 W = devInfo.width, H = devInfo.height;
 	NkRendererConfig cfgMain = NkRendererConfig::For2D(devInfo.api, W, H);
 	cfgMain.Enable(NK_SS_OFFSCREEN);
@@ -456,11 +473,11 @@ int nkmain(const NkEntryState &state) {
 #ifdef _WIN32
 	if (gpuInfo.api == NkGraphicsApi::NK_GFX_API_OPENGL) {
 		if (!gpuInfo.renderer || !*gpuInfo.renderer)
-			gpuInfo.renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
+			gpuInfo.renderer = reinterpret_cast<const char *>(glGetString(0x1F01u));
 		if (!gpuInfo.vendor || !*gpuInfo.vendor)
-			gpuInfo.vendor = reinterpret_cast<const char *>(glGetString(GL_VENDOR));
+			gpuInfo.vendor = reinterpret_cast<const char *>(glGetString(0x1F00u));
 		if (!gpuInfo.version || !*gpuInfo.version)
-			gpuInfo.version = reinterpret_cast<const char *>(glGetString(GL_VERSION));
+			gpuInfo.version = reinterpret_cast<const char *>(glGetString(0x1F02u));
 	}
 #endif
 	const uint32 eyeW = W / 2, eyeH = H; // simulateur : une demi-fenêtre par œil
@@ -632,12 +649,27 @@ int nkmain(const NkEntryState &state) {
 	// ── 5) Boucle ────────────────────────────────────────────────────────────────
 	// Le son place (module son/) : un tic-tac de reveil sur la table de chevet. Sans sortie audio, la scene continue sans son.
 	son::SonPlace sonTable;
-	sonTable.Demarrer();
+	son::Effets effets; // les sons des gestes : saisir, poser, glisser, heurter, marcher, se téléporter
+	if (sonTable.Demarrer()) effets.Demarrer();
 	NkMat4f vpOeil[nkxr::NK_XR_EYE_COUNT];   // matrice vue-projection de chaque oeil, pour le panneau (module panneau/)
+	// Où la tête peut aller (D22) : la chambre, l'embrasure de la porte, le couloir ; le tout réduit du rayon du corps.
+	const float rc = interaction::kRayonCorps, demiL = piece::kLargeur * 0.5f, demiP = piece::kLongueur * 0.5f, mur = piece::kEpaisseurMur;
+	const interaction::Zone zonesMarche[] = {
+		{ -demiL + rc, demiL - rc, -demiP + rc, demiP - rc },                                              // chambre
+		{ piece::kPorteCentreX - piece::kPorteLargeur * 0.5f + rc, piece::kPorteCentreX + piece::kPorteLargeur * 0.5f - rc,
+		  demiP - rc - 0.01f, demiP + mur + rc + 0.01f },                                                  // embrasure
+		{ -demiL - mur - 1.0f + rc, demiL - rc, demiP + mur + rc, demiP + mur + 1.20f - rc },              // couloir (rendu::Porte)
+	};
+	NkVec3f teteAvant(0.f, 0.f, 0.f);
+	bool teteConnue = false;
+
 	const bool stereo = !VariableActive("VR_MONO_TEST");
 	const bool readback = VariableActive("VR_READBACK");
 	const bool mesurePuisQuitter = VariableActive("VR_MEASURE_EXIT");
 	if (!stereo) logger.Warn("[MESURE] VR_MONO_TEST actif : rendu d'un seul oeil, ne pas utiliser pour jouer.");
+	// Mesure du coût du décor (module rendu/) : VR_SANS_DECOR=1 garde la pièce aux cotes et les meubles, sans le décor.
+	const bool decor = !VariableActive("VR_SANS_DECOR");
+	if (!decor) logger.Warn("[MESURE] VR_SANS_DECOR actif : pièce et meubles seuls, ne pas utiliser pour jouer.");
 	if (mesurePuisQuitter) logger.Info("[MESURE] Fermeture automatique apres 600 images mesurees.");
 
 	nkxr::NkXrSpace stage(nkxr::NkXrSpaceType::NK_XR_SPACE_STAGE);
@@ -688,6 +720,33 @@ int nkmain(const NkEntryState &state) {
 			views[0].position = centre - droite * (ipd * 0.5f);
 			views[1].position = centre + droite * (ipd * 0.5f);
 
+			// Les murs, les meubles, le sol et le plafond arrêtent la tête (D22). Le tracking reste la vérité : c'est le
+			// décalage du viewer qui absorbe ce que le mur refuse, comme pour la téléportation.
+			{
+				const NkVec3f voulu = centre + worldOffset;
+				if (teteConnue) {
+					bool bloque = false;
+					NkVec3f tete = interaction::Marcher(zonesMarche, 3, objets, kNbMeubles, manip.Tenu(), teteAvant, voulu, bloque);
+					tete.y = math::NkClamp(voulu.y, 0.30f, piece::kHauteur - 0.15f);
+					worldOffset = worldOffset + (tete - voulu);
+					const float mx = tete.x - teteAvant.x, mz = tete.z - teteAvant.z;
+					const NkVec3f pieds(tete.x, 0.f, tete.z);
+					bool surTapis = false;
+					for (int i = 0; i < kNbMeubles; ++i) {
+						if (!objets[i].bas) continue;
+						float hx, hz;
+						interaction::DemiEmprise(objets[i], objets[i].quarts, hx, hz);
+						surTapis = surTapis || (math::NkAbs(tete.x - objets[i].x) < hx && math::NkAbs(tete.z - objets[i].z) < hz);
+					}
+					effets.Marcher(pieds, math::NkSqrt(mx * mx + mz * mz), surTapis);
+					if (bloque) effets.Choc(NkVec3f(voulu.x, 1.f, voulu.z));
+					teteAvant = tete;
+				} else {
+					teteAvant = voulu;
+					teteConnue = true;
+				}
+			}
+
 			// Le son place : les oreilles suivent la tete ; le reveil suit la table de chevet (meuble n°2), meme deplacee.
 			{
 				const interaction::Objet &table = objets[2];
@@ -732,8 +791,20 @@ int nkmain(const NkEntryState &state) {
 				const float dt = math::NkClamp(dernierePeriodeMs * 0.001f, 0.f, 0.1f);
 
 				const int tenuAvant = manip.Tenu();
+				const NkVec3f placeAvant = tenuAvant >= 0 ? NkVec3f(objets[tenuAvant].x, 0.f, objets[tenuAvant].z) : NkVec3f(0.f, 0.f, 0.f);
 				manip.MettreAJour(rayon, sSaisir.current, tourner, sPousser.current.y, dt);
 				if (manip.Tenu() != tenuAvant) xrSession->ApplyHaptic(aVibrer, 0.6f, 0.05f); // prise ou pose : un petit retour
+
+				// Les sons du geste, à l'endroit de l'objet.
+				const int tenu = manip.Tenu();
+				if (tenu >= 0 && tenuAvant < 0) effets.Prise(NkVec3f(objets[tenu].x, objets[tenu].y, objets[tenu].z));
+				if (tenu < 0 && tenuAvant >= 0)
+					effets.Pose(NkVec3f(objets[tenuAvant].x, objets[tenuAvant].y, objets[tenuAvant].z), objets[tenuAvant].petit || objets[tenuAvant].bas);
+				if (tenu >= 0 && tenu == tenuAvant) {
+					const NkVec3f ici(objets[tenu].x, 0.f, objets[tenu].z);
+					const float d = math::NkAbs(ici.x - placeAvant.x) + math::NkAbs(ici.z - placeAvant.z);
+					effets.Glisser(!objets[tenu].petit && d > 0.001f, ici);
+				} else effets.Glisser(false, placeAvant);
 
 				if (sTeleporter.changed && sTeleporter.current && manip.Tenu() < 0) {
 					NkVec3f dest;
@@ -741,6 +812,8 @@ int nkmain(const NkEntryState &state) {
 						// La tête (centre des deux yeux) arrive au-dessus du point visé ; sa hauteur ne change pas.
 						worldOffset.x = dest.x - centre.x;
 						worldOffset.z = dest.z - centre.z;
+						teteAvant = centre + worldOffset; // un saut n'est pas une marche : ni mur traversé, ni bruit de pas
+						effets.Teleportation(teteAvant);
 					}
 				}
 			}
@@ -770,7 +843,7 @@ int nkmain(const NkEntryState &state) {
 				r3d->BeginScene(sctx);
 				rendu::ChoisirOeil(int(e)); // les matériaux et le parquet de CET œil
 				SoumettreChambre(r3d, r->GetMeshSystem());
-				rendu::SoumettreDecor(r3d, r->GetMeshSystem(), cotes);
+				if (decor) rendu::SoumettreDecor(r3d, r->GetMeshSystem(), cotes);
 				for (int i = 0; i < kNbMeubles; ++i) {
 					if (!meubleOk[i]) continue;
 					const Meuble &m = kMeubles[i];
@@ -899,6 +972,7 @@ int nkmain(const NkEntryState &state) {
 	}
 
 	// ── 6) Fermeture propre, dans le sens inverse de l'ouverture ─────────────────
+	effets.Arreter();   // avant sonTable, qui ferme le moteur audio
 	sonTable.Arreter();
 	device->WaitIdle();
 	rendu::LibererMateriaux(); // avant les renderers qui portent leurs instances

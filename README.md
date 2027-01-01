@@ -95,8 +95,10 @@ ne constitue ni un mode mono XR complet ni une configuration de jeu.
     jenga run --config Debug
 
 Le rapport enregistre les conditions `stereo` et `readback`, le GPU réellement utilisé, le backend, la pose simulée,
-le processeur, le mode d’alimentation et le GUID du profil Windows avec les statistiques. Pour comparer Debug et
-Release, reprendre la pose fixe, le même GPU et les mêmes conditions d’alimentation décrits dans `MESURES.md`.
+le processeur, le mode d’alimentation, le GUID du profil Windows, le décor et l’état du vsync avec les statistiques.
+Par défaut, le vsync est désactivé pour ne pas compter l’attente de la fenêtre miroir dans `TRAVAIL` ;
+`VR_VSYNC=1` le réactive. `VR_SANS_DECOR=1` est un diagnostic qui retire le décor, sans retirer la pièce ni les meubles.
+Pour comparer Debug et Release, reprendre la pose fixe, le même GPU et les mêmes conditions décrits dans `MESURES.md`.
 Retirez les variables d'environnement après les mesures.
 
 ## Organisation du dépôt
@@ -121,3 +123,11 @@ Retirez les variables d'environnement après les mesures.
 
 ## Équipe
 Binôme : NOUHOUM NZOUPE Siméon (23P001) et TETKA Ludovic Thibaud (23P003). Détail dans `EQUIPE.md`.
+
+## Tests et mesures
+Tests de l'interaction, sans fenêtre ni casque (depuis la racine, clang de MSYS2) :
+
+    clang++ -std=c++17 -Isrc -IVR-project/Kits/VR/include tests/test_interaction.cpp src/interaction/Interaction.cpp VR-project/Kits/VR/lib/Release-Windows/NKMath.lib -o test_interaction.exe
+    ./test_interaction.exe
+
+Mesures S4 (secteur branché, après `jenga build --config Release`) : `pwsh -File mesurer.ps1`.
