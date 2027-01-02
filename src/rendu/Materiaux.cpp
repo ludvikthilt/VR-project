@@ -17,6 +17,7 @@ namespace rendu {
 		const char *const kNoms[kNb] = { "bois", "metal", "tissu", "coton", "laine", "platre", "papier", "facade" };
 
 		NkMaterial *gMateriaux[2][kNb] = {};
+		NkMaterial *gLueurs[2][int(Lueur::Nombre)] = {};
 		int gOeil = 0;
 
 		NkTexHandle Charger(NkRenderer *r, const char *nom, const char *carte, bool srgb) {
@@ -46,6 +47,13 @@ namespace rendu {
 			mat->SetAlbedo({ 1.f, 1.f, 1.f })->SetAlbedoMap(albedo)->SetNormalMap(normal, 1.f)->SetORMMap(orm);
 			gMateriaux[oeil][m] = mat;
 		}
+		const NkVec3f couleurs[int(Lueur::Nombre)] = { { 0.10f, 0.75f, 0.25f }, { 1.00f, 0.45f, 0.05f }, { 0.95f, 0.08f, 0.05f }, { 0.05f, 0.45f, 0.80f }, { 1.00f, 0.50f, 0.18f } };
+		for (int l = 0; l < int(Lueur::Nombre); ++l) {
+			NkMaterial *mat = NkMaterial::Create(r->GetMaterials(), "Default_PBR");
+			if (!mat || !mat->IsValid()) { tout = false; continue; }
+			mat->SetEmissiveMap(r->GetTextures()->GetWhite1x1())->SetEmissive(couleurs[l], l == int(Lueur::AbatJour) ? 1.1f : 0.7f);
+			gLueurs[oeil][l] = mat;
+		}
 		return tout;
 	}
 
@@ -53,6 +61,13 @@ namespace rendu {
 		for (int e = 0; e < 2; ++e)
 			for (int m = 0; m < kNb; ++m)
 				if (gMateriaux[e][m]) NkMaterial::Destroy(gMateriaux[e][m]);
+		for (int e = 0; e < 2; ++e)
+			for (NkMaterial *&l : gLueurs[e])
+				if (l) NkMaterial::Destroy(l);
+	}
+
+	void PoserLueur(NkDrawCall3D &dc, Lueur l) {
+		if (NkMaterial *mat = gLueurs[gOeil][int(l)]) dc.material = mat->GetInstHandle();
 	}
 
 	void ChoisirOeil(int oeil) { gOeil = oeil; }

@@ -24,6 +24,9 @@ namespace rendu {
 	// Les lumières de la scène : le jour entre par la fenêtre du mur du fond, le plafonnier éclaire du centre.
 	void AjouterLumieres(nkentseu::renderer::NkSceneContext &sctx, const Cotes &c, bool plafonnierAllume);
 
+	// La nuit (D28) : tout est éteint, seule la veilleuse éclaire, là où on l'a posée. Elle porte ombre.
+	void AjouterNuit(nkentseu::renderer::NkSceneContext &sctx, const nkentseu::math::NkVec3f &veilleuse);
+
 	// Position du plafonnier (centre de la pièce, sous le plafond).
 	nkentseu::math::NkVec3f PositionPlafonnier(const Cotes &c);
 

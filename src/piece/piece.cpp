@@ -25,11 +25,14 @@
 #include "interaction/Interaction.hpp"
 #include "rendu/Decor.hpp"
 #include "panneau/Panneau.hpp"
+#include "piece/Exercice.hpp"
 #include "son/Son.hpp"
-#include "piece/Sauvegarde.hpp"
+#include "piece/Amenagements.hpp"
 #include "son/Effets.hpp"
+#include "trajet/Trajet.hpp"
 
 #include <cstdio>   // snprintf / fopen : écrire le rapport de mesure
+#include <cmath>    // atan2f
 #include <cstdlib>  // getenv
 #include <cstring>  // strcmp
 
@@ -129,6 +132,7 @@ static const Meuble kMeubles[] = {
 	  { rendu::Matiere::Laine, rendu::Matiere::Tissu }, 0.f, true },
 };
 static const int kNbMeubles = int(sizeof(kMeubles) / sizeof(kMeubles[0]));
+static_assert(exercice::kNombre == int(sizeof(kMeubles) / sizeof(kMeubles[0])), "Exercice.hpp : une place par objet, dans l'ordre de kMeubles");
 
 static void ConfigureAppData(NkAppData &d) { d.appName = "ChambreVR"; }
 NK_REGISTER_ENTRY_APPDATA_UPDATER(ConfigureAppData)
@@ -156,7 +160,7 @@ namespace {
 
 	// ---- Le rayon de visée : une baguette fine le long de l'axe -Z de la main ----
 	void Baguette(NkRender3D *r3d, NkMeshSystem *meshes, const nkxr::NkXrPose &main, const NkVec3f &decalage,
-				  float longueur, NkVec3f tint) {
+				  float longueur, NkVec3f tint, bool nuit) {
 		const NkVec3f o = main.position + decalage;
 		const NkVec3f fin = o + nkxr::NkXrForward(main.orientation) * longueur;
 		NkDrawCall3D dc;
@@ -168,7 +172,70 @@ namespace {
 		dc.tint = tint;
 		dc.metallic = 0.f;
 		dc.roughness = 1.f;
+		if (nuit) rendu::PoserLueur(dc, rendu::Lueur::Bleu); // sinon on ne voit plus ce qu'on vise
 		r3d->Submit(dc);
+	}
+
+	// ---- Le trajet lit -> porte au sol (D27) : un trait par segment, sa couleur dit la largeur libre ------------
+	void BarreAuSol(NkRender3D *r3d, NkMeshSystem *meshes, float xa, float za, float xb, float zb, float epaisseur, float y, rendu::Lueur l) {
+		const float dx = xb - xa, dz = zb - za, longueur = math::NkSqrt(dx * dx + dz * dz);
+		if (longueur < 1e-4f) return;
+		NkDrawCall3D dc;
+		dc.mesh = meshes->GetCube();
+		// Colonnes de la matrice : le cube s'allonge selon (dx, dz), sans passer par un angle.
+		const float c = dz / longueur, q = dx / longueur;
+		dc.transform = NkMat4f::Translate(NkVec3f((xa + xb) * 0.5f, y, (za + zb) * 0.5f)) * NkMat4f::RotationY(NkAngle::FromRad(atan2f(q, c))) *
+					   NkMat4f::Scale(NkVec3f(epaisseur, 0.004f, longueur));
+		dc.aabb = { { math::NkMin(xa, xb) - epaisseur, 0.f, math::NkMin(za, zb) - epaisseur }, { math::NkMax(xa, xb) + epaisseur, y + 0.01f, math::NkMax(za, zb) + epaisseur } };
+		dc.castShadow = false;
+		dc.tint = { 0.02f, 0.02f, 0.02f }; // la couleur vient de la lueur, pas de la lumière de la pièce
+		dc.metallic = 0.f;
+		dc.roughness = 1.f;
+		rendu::PoserLueur(dc, l);
+		r3d->Submit(dc);
+	}
+	rendu::Lueur CouleurLargeur(float largeur) {
+		return largeur >= trajet::kConfortable - trajet::kPas ? rendu::Lueur::Vert : (largeur >= trajet::kSerre ? rendu::Lueur::Orange : rendu::Lueur::Rouge);
+	}
+	void DessinerTrajet(NkRender3D *r3d, NkMeshSystem *meshes, const trajet::Trajet &t, const interaction::Objet *objets, int n) {
+		constexpr float y = 0.020f; // juste au-dessus du tapis (12 mm)
+		const auto &p = t.Points();
+		// Le trait passe SUR les objets posés au sol (plaid, livre) : dessous, il disparaîtrait là où l'on risque de buter.
+		auto Dessus = [&](float x, float z) {
+			float h = y;
+			for (int i = 0; i < n; ++i) {
+				if (!t.Obstacle(i)) continue;
+				float hx, hz;
+				interaction::DemiEmprise(objets[i], objets[i].quarts, hx, hz);
+				if (fabsf(x - objets[i].x) < hx + 0.06f && fabsf(z - objets[i].z) < hz + 0.06f) h = math::NkMax(h, objets[i].y + objets[i].hauteur + 0.01f);
+			}
+			return h;
+		};
+		for (size_t i = 0; i + 1 < p.size(); ++i)
+			BarreAuSol(r3d, meshes, p[i].x, p[i].z, p[i + 1].x, p[i + 1].z, 0.05f, math::NkMax(Dessus(p[i].x, p[i].z), Dessus(p[i + 1].x, p[i + 1].z)), CouleurLargeur(math::NkMin(p[i].largeur, p[i + 1].largeur)));
+		if (!p.empty()) { // le passage le plus étroit : une barre en travers, longue de la largeur libre
+			size_t k = 0;
+			float d2 = 1e30f;
+			for (size_t i = 0; i + 1 < p.size(); ++i) {
+				const float ex = p[i].x - t.Etroit().x, ez = p[i].z - t.Etroit().z;
+				if (ex * ex + ez * ez < d2) { d2 = ex * ex + ez * ez; k = i; }
+			}
+			float ux = p[k + 1].x - p[k].x, uz = p[k + 1].z - p[k].z;
+			const float l = math::NkMax(math::NkSqrt(ux * ux + uz * uz), 1e-4f), m = 0.5f * t.Largeur();
+			ux /= l; uz /= l;
+			BarreAuSol(r3d, meshes, t.Etroit().x - uz * m, t.Etroit().z + ux * m, t.Etroit().x + uz * m, t.Etroit().z - ux * m, 0.03f, Dessus(t.Etroit().x, t.Etroit().z) + 0.002f, CouleurLargeur(t.Largeur()));
+		}
+		for (int i = 0; i < n; ++i) { // obstacles bas sur le trajet : cernés de rouge
+			if (!t.Obstacle(i)) continue;
+			float hx, hz;
+			interaction::DemiEmprise(objets[i], objets[i].quarts, hx, hz);
+			hx += 0.02f; hz += 0.02f;
+			const float x = objets[i].x, z = objets[i].z;
+			BarreAuSol(r3d, meshes, x - hx, z - hz, x + hx, z - hz, 0.025f, y, rendu::Lueur::Rouge);
+			BarreAuSol(r3d, meshes, x - hx, z + hz, x + hx, z + hz, 0.025f, y, rendu::Lueur::Rouge);
+			BarreAuSol(r3d, meshes, x - hx, z - hz, x - hx, z + hz, 0.025f, y, rendu::Lueur::Rouge);
+			BarreAuSol(r3d, meshes, x + hx, z - hz, x + hx, z + hz, 0.025f, y, rendu::Lueur::Rouge);
+		}
 	}
 
 	// Nom court d'un meuble, tiré de son fichier : "Resources/Models/lit.obj" -> "lit".
@@ -265,11 +332,9 @@ namespace {
 	//   TRAVAIL = BeginFrame -> EndFrame, SANS l'attente (ce que COÛTE votre code).
 	constexpr int kEchauffement = 120; // images ignorées (chargement, caches)
 	constexpr int kEchantillons = 600; // images mesurées
-	const char kSauvegardeChemin[] = "Resources/room_state.txt";
 	double gPeriode[kEchantillons];
 	double gTravail[kEchantillons];
 	int gN = 0;
-	char gEtatSauvegarde[128] = "F5 sauvegarder | F9 recharger";
 
 	uint64 MaintenantNs() { return uint64(NkChrono::Now().nanoseconds); }
 
@@ -583,17 +648,35 @@ int nkmain(const NkEntryState &state) {
 		objets[i].petit = m.petit;
 		if (!meubleOk[i]) { objets[i].largeur = 0.f; objets[i].profondeur = 0.f; }
 	}
-	char erreurSauvegarde[256]{};
-	const sauvegarde::Resultat chargementInitial = sauvegarde::Charger(
-		kSauvegardeChemin, objets, kNbMeubles, piece::kLargeur, piece::kLongueur,
-		erreurSauvegarde, sizeof(erreurSauvegarde));
-	if (chargementInitial == sauvegarde::Resultat::Chargee)
-		logger.Info("[Sauvegarde] Amenagement charge depuis Resources/room_state.txt.");
-	else if (chargementInitial == sauvegarde::Resultat::Absente)
-		logger.Info("[Sauvegarde] Aucune sauvegarde : amenagement initial utilise.");
-	else
-		logger.Errorf("[Sauvegarde] Chargement refuse, amenagement initial conserve : %s\n", erreurSauvegarde);
+	// D'ABORD le manipulateur, qui retient la place d'origine des meubles (touche R) ; ENSUITE l'aménagement gardé.
 	interaction::Manipulateur manip(objets, kNbMeubles, piece::kLargeur, piece::kLongueur);
+	interaction::Affichage vue;
+	sauvegarde::Amenagements amenagements("Resources", objets, kNbMeubles, piece::kLargeur, piece::kLongueur);
+	if (VariableActive("VR_MEASURE_EXIT"))
+		logger.Info("[Sauvegarde] Mesure : disposition d'origine, pour que toutes les machines mesurent la meme scene.");
+	else if (amenagements.Demarrer())
+		manip.RecalculerSupports();
+	logger.Infof("[Sauvegarde] Amenagement %d : %s\n", amenagements.Actif(), amenagements.Message());
+	// L'exercice (D29) : les mêmes objets, un trajet plus long et encombré. F9 ou R pour en sortir.
+	auto PoserExercice = [&] {
+		manip.AnnulerSaisie();
+		exercice::Placer(objets, kNbMeubles);
+		manip.RecalculerSupports();
+	};
+	if (VariableActive("VR_EXERCICE")) PoserExercice();
+
+	// Le trajet lit -> porte et la nuit. Pendant une mesure, ni l'un ni l'autre : la scène reste celle des mesures passées.
+	int iLit = -1, iVeilleuse = -1;
+	for (int i = 0; i < kNbMeubles; ++i) {
+		if (strstr(kMeubles[i].fichier, "/lit.obj")) iLit = i;
+		if (strstr(kMeubles[i].fichier, "lampe_chevet")) iVeilleuse = i;
+	}
+	const trajet::Chambre chambreTrajet{ piece::kLargeur, piece::kLongueur, piece::kPorteCentreX, piece::kPorteLargeur };
+	trajet::Trajet chemin;
+	interaction::Objet objetsVus[kNbMeubles];      // disposition du dernier calcul
+	bool cheminAJour = false, voirTrajet = !VariableActive("VR_MEASURE_EXIT"), voirPanneau = true;
+	bool nuit = VariableActive("VR_NUIT");
+	uint64 dernierCalcul = 0;
 
 	// ── 4) Événements : Échap = sortie propre, PgUp/PgDn = écart interpupillaire, R = meubles à leur place de départ ─
 	bool running = true;
@@ -606,31 +689,17 @@ int nkmain(const NkEntryState &state) {
 		if (k == NkKey::NK_PAGE_UP)   { ipd = math::NkClamp(ipd + 0.001f, 0.050f, 0.075f); }
 		if (k == NkKey::NK_PAGE_DOWN) { ipd = math::NkClamp(ipd - 0.001f, 0.050f, 0.075f); }
 		if (k == NkKey::NK_R) { manip.Reinitialiser(); }
-		if (k == NkKey::NK_F5) {
-			char erreur[256]{};
-			if (sauvegarde::Enregistrer(kSauvegardeChemin, objets, kNbMeubles, piece::kLargeur, piece::kLongueur,
-										erreur, sizeof(erreur))) {
-				snprintf(gEtatSauvegarde, sizeof(gEtatSauvegarde), "Amenagement sauvegarde (F5)");
-				logger.Info("[Sauvegarde] Amenagement sauvegarde.");
-			} else {
-				snprintf(gEtatSauvegarde, sizeof(gEtatSauvegarde), "Echec sauvegarde : %.90s", erreur);
-				logger.Errorf("[Sauvegarde] Echec de sauvegarde : %s\n", erreur);
-			}
-		}
-		if (k == NkKey::NK_F9) {
-			char erreur[256]{};
-			const sauvegarde::Resultat resultat = sauvegarde::Charger(
-				kSauvegardeChemin, objets, kNbMeubles, piece::kLargeur, piece::kLongueur, erreur, sizeof(erreur));
-			if (resultat == sauvegarde::Resultat::Chargee) {
-				manip.AnnulerSaisie();
-				manip.RecalculerSupports();
-				snprintf(gEtatSauvegarde, sizeof(gEtatSauvegarde), "Amenagement recharge (F9)");
-				logger.Info("[Sauvegarde] Amenagement recharge.");
-			} else {
-				const char *message = resultat == sauvegarde::Resultat::Absente ? "aucune sauvegarde" : erreur;
-				snprintf(gEtatSauvegarde, sizeof(gEtatSauvegarde), "Echec rechargement : %.90s", message);
-				logger.Errorf("[Sauvegarde] Echec de rechargement : %s\n", message);
-			}
+		if (k == NkKey::NK_F4) { PoserExercice(); }
+		if (k == NkKey::NK_T) { voirTrajet = !voirTrajet; }
+		if (k == NkKey::NK_N) { nuit = !nuit; }
+		if (k == NkKey::NK_P) { voirPanneau = !voirPanneau; } // il cache la fenêtre : on peut le ranger
+		// Aménagements (D25) : F1 à F3 pour passer de l'un à l'autre, F5 garder, F9 recharger.
+		const int numero = k == NkKey::NK_F1 ? 1 : (k == NkKey::NK_F2 ? 2 : (k == NkKey::NK_F3 ? 3 : 0));
+		if (numero || k == NkKey::NK_F5 || k == NkKey::NK_F9) {
+			const bool bouge = numero ? amenagements.Choisir(numero) : (k == NkKey::NK_F9 && amenagements.Recharger());
+			if (k == NkKey::NK_F5) amenagements.Garder();
+			if (bouge) { manip.AnnulerSaisie(); manip.RecalculerSupports(); }
+			logger.Infof("[Sauvegarde] %s\n", amenagements.Message());
 		}
 	});
 	window.ShowMouse(false);
@@ -819,6 +888,24 @@ int nkmain(const NkEntryState &state) {
 			}
 		}
 
+		// Ce qu'on voit des objets rejoint en douceur leur place exacte (D26).
+		vue.MettreAJour(objets, kNbMeubles, manip.Tenu(), math::NkClamp(dernierePeriodeMs * 0.001f, 0.f, 0.1f));
+
+		// Le trajet suit les meubles : recalculé quand un objet a bougé, au plus 7 fois par seconde (~4 ms par calcul).
+		if (voirTrajet || nuit) {
+			bool bouge = !cheminAJour;
+			for (int i = 0; i < kNbMeubles && !bouge; ++i)
+				bouge = objets[i].x != objetsVus[i].x || objets[i].z != objetsVus[i].z || objets[i].quarts != objetsVus[i].quarts || objets[i].support != objetsVus[i].support;
+			const uint64 maintenant = MaintenantNs();
+			if (bouge && (!cheminAJour || maintenant - dernierCalcul > 140000000ull)) {
+				chemin.Calculer(objets, kNbMeubles, iLit, chambreTrajet);
+				for (int i = 0; i < kNbMeubles; ++i) objetsVus[i] = objets[i];
+				cheminAJour = true;
+				dernierCalcul = maintenant;
+			}
+		}
+		const NkVec3f ampoule = iVeilleuse >= 0 ? NkVec3f(vue[iVeilleuse].x, vue[iVeilleuse].y + 0.33f, vue[iVeilleuse].z) : NkVec3f(0.f, 1.f, 0.f);
+
 		if (frameState.shouldRender && haveViews && rMain->BeginFrame()) {
 			NkICommandBuffer *cmd = rMain->GetCmd();
 			for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
@@ -836,9 +923,11 @@ int nkmain(const NkEntryState &state) {
 				vpOeil[e] = sctx.camera.GetViewProj();
 				sctx.time = float32(frameIdx) / 72.f;
 				// Ambiance : la lumière renvoyée par les murs clairs, légèrement chaude (pas d'illumination globale).
-				r3d->SetIBLStrength(0.20f); // moins d'ambiance blanche : des couleurs moins délavées, plus de contraste
+				r3d->SetIBLStrength(nuit ? 0.025f : 0.20f); // de jour, peu d'ambiance blanche : des couleurs moins délavées
+				r->SetBackgroundColor(nuit ? NkVec4f(0.006f, 0.009f, 0.022f, 1.f) : NkVec4f(0.50f, 0.67f, 0.88f, 1.f)); // le ciel
 				r3d->SetIBLColor({ 1.0f, 0.95f, 0.88f });
-				rendu::AjouterLumieres(sctx, cotes, true);
+				if (nuit) rendu::AjouterNuit(sctx, ampoule);
+				else rendu::AjouterLumieres(sctx, cotes, true);
 
 				r3d->BeginScene(sctx);
 				rendu::ChoisirOeil(int(e)); // les matériaux et le parquet de CET œil
@@ -847,8 +936,8 @@ int nkmain(const NkEntryState &state) {
 				for (int i = 0; i < kNbMeubles; ++i) {
 					if (!meubleOk[i]) continue;
 					const Meuble &m = kMeubles[i];
-					const interaction::Objet &o = objets[i]; // la place ACTUELLE (le meuble a pu être déplacé)
-					const float rad = interaction::RotationDegres(o) * 0.0174532925f;
+					const interaction::Pose &o = vue[i]; // ce qu'on voit : la place actuelle, rejointe en douceur
+					const float rad = o.degres * 0.0174532925f;
 					const float rayon = 0.5f * math::NkSqrt(m.taille[0] * m.taille[0] + m.taille[2] * m.taille[2]);
 
 					NkDrawCall3D dc;
@@ -864,14 +953,17 @@ int nkmain(const NkEntryState &state) {
 						dc.tint = m.couleurs[p] * (1.f - melange) + vers * melange;
 						dc.metallic = 0.f; dc.clearcoat = 0.f; dc.subsurface = 0.f;
 						rendu::AppliquerMatiere(dc, m.matieres[p]);
+						dc.castShadow = !(nuit && i == iVeilleuse);          // l'ampoule est DANS la lampe : elle ne se cache pas elle-même
+						if (nuit && i == iVeilleuse && p == 1) rendu::PoserLueur(dc, rendu::Lueur::AbatJour);
 						r3d->Submit(dc);
 						if (tenu || vise) r3d->SubmitSelection(dc, true); // silhouette détourée (passe de sélection du moteur)
 					}
 				}
+				if (voirTrajet) DessinerTrajet(r3d, r->GetMeshSystem(), chemin, objets, kNbMeubles);
 				// Le rayon de la main et le point visé.
 				if (mainOk) {
 					const NkVec3f couleurRayon = manip.Tenu() >= 0 ? NkVec3f(0.25f, 0.90f, 0.35f) : NkVec3f(0.20f, 0.70f, 1.00f);
-					Baguette(r3d, r->GetMeshSystem(), mainDroite, worldOffset, manip.LongueurRayon(), couleurRayon);
+					Baguette(r3d, r->GetMeshSystem(), mainDroite, worldOffset, manip.LongueurRayon(), couleurRayon, nuit);
 					if (manip.Touche())
 						Boite(r3d, r->GetMeshSystem(), manip.PointVise(), { 0.03f, 0.03f, 0.03f }, couleurRayon, false);
 				}
@@ -893,9 +985,9 @@ int nkmain(const NkEntryState &state) {
 				r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
 				// Le panneau lisible dans l'espace (module panneau/), projete avec la matrice de chaque oeil.
 				float hauteurPanneauPx = 0.f;
-				const float taillePolicePx = panneau::Dessiner(rMain, vpOeil[0], 0.f, float32(W) * 0.5f,
+				const float taillePolicePx = !voirPanneau ? 0.f : panneau::Dessiner(rMain, vpOeil[0], 0.f, float32(W) * 0.5f,
 															 float32(H), &hauteurPanneauPx);
-				panneau::Dessiner(rMain, vpOeil[1], float32(W) * 0.5f, float32(W) * 0.5f, float32(H));
+				if (voirPanneau) panneau::Dessiner(rMain, vpOeil[1], float32(W) * 0.5f, float32(W) * 0.5f, float32(H));
 				if (!mesurePanneauEcrite && taillePolicePx > 0.f && hauteurPanneauPx > 0.f) {
 					const NkVec3f centrePanneau(panneau::kCentreX, panneau::kCentreY, panneau::kCentreZ);
 					const NkVec3f teteMonde = views[0].position + worldOffset;
@@ -911,6 +1003,7 @@ int nkmain(const NkEntryState &state) {
 				char ligne[160];
 				snprintf(ligne, sizeof(ligne), "Ecart des yeux : %.1f mm (PgUp/PgDn)", ipd * 1000.f);
 				overlay->DrawText({ 12.f, 20.f }, ligne);
+				const float32 bas = float32(H) - 255.f; // etat de la chambre en bas de la fenetre : le panneau couvrait ces lignes
 				snprintf(ligne, sizeof(ligne), "Chambre %.2f x %.2f x %.2f m",
 						 piece::kLargeur, piece::kLongueur, piece::kHauteur);
 				overlay->DrawText({ 12.f, 40.f }, ligne);
@@ -919,7 +1012,7 @@ int nkmain(const NkEntryState &state) {
 				overlay->DrawText({ 12.f, 60.f }, ligne);
 				snprintf(ligne, sizeof(ligne), "Source sonore : %s",
 						 dernierCoteSon > 0 ? "droite" : (dernierCoteSon < 0 ? "gauche" : "centre"));
-				overlay->DrawText({ 12.f, 140.f }, ligne);
+				overlay->DrawText({ 12.f, bas + 140.f }, ligne);
 				char nom[32] = "rien";
 				if (manip.Vise() >= 0) NomMeuble(kMeubles[manip.Vise()].fichier, nom, sizeof(nom));
 				if (manip.Tenu() >= 0) {
@@ -932,7 +1025,30 @@ int nkmain(const NkEntryState &state) {
 				overlay->DrawText({ 12.f, 80.f }, ligne);
 				overlay->DrawText({ 12.f, 100.f }, "Clic droit maintenu : saisir | Fleches haut/bas : eloigner/rapprocher | J/L : tourner");
 				overlay->DrawText({ 12.f, 120.f }, "Teleportation : clic gauche | R : depart | F5 : sauvegarder | F9 : recharger");
-				overlay->DrawText({ 12.f, 160.f }, gEtatSauvegarde);
+				snprintf(ligne, sizeof(ligne), "Amenagement %d%s", amenagements.Actif(), amenagements.Modifie() ? " - modifie, non garde (F5)" : "");
+				overlay->DrawText({ 12.f, bas + 160.f }, ligne);
+				overlay->DrawText({ 12.f, bas + 180.f }, amenagements.Message());
+				if (voirTrajet || nuit) {
+					char texte[256];
+					int c = chemin.Passe()
+						? snprintf(texte, sizeof(texte), "Trajet lit-porte : %.2f m au plus etroit (%s) | obstacles bas :", chemin.Largeur(),
+								   chemin.Largeur() >= trajet::kConfortable - trajet::kPas ? "large" : (chemin.Largeur() >= trajet::kSerre ? "serre" : "tres serre"))
+						: snprintf(texte, sizeof(texte), "Trajet lit-porte : BOUCHE (moins de %.2f m) | obstacles bas :", trajet::kPassageMin);
+					for (int i = 0; i < kNbMeubles; ++i) {
+						if (!chemin.Obstacle(i) || c > 200) continue;
+						char o[32];
+						NomMeuble(kMeubles[i].fichier, o, sizeof(o));
+						c += snprintf(texte + c, sizeof(texte) - size_t(c), " %s", o);
+					}
+					if (!chemin.NombreObstacles()) snprintf(texte + c, sizeof(texte) - size_t(c), " aucun");
+					overlay->DrawText({ 12.f, bas + 200.f }, texte);
+				}
+				if (nuit) { // pas de signe pour cent : DrawText le prendrait pour un format
+					snprintf(ligne, sizeof(ligne), "Nuit : %.0f sur 100 du trajet eclaire par la veilleuse (a moins de 2 m, rien devant)",
+							 100.f * chemin.Eclaire(ampoule, objets, kNbMeubles));
+					overlay->DrawText({ 12.f, bas + 220.f }, ligne);
+				}
+				overlay->DrawText({ 12.f, bas + 240.f }, "F4 : exercice | R : chambre reelle | T : trajet | N : nuit | P : panneau");
 				overlay->EndOverlay();
 			}
 			rMain->Present();

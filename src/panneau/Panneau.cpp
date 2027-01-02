@@ -61,7 +61,7 @@ namespace panneau {
 		if (!Projeter(vp, gX + demiL, gY - demiH, gZ, x0, largeurOeil, hauteurOeil, bx, by)) return 0.f;
 		const float gauche = ax < bx ? ax : bx, droite = ax < bx ? bx : ax;
 		const float haut = ay < by ? ay : by, bas = ay < by ? by : ay;
-		if (gauche < x0 || droite > x0 + largeurOeil || haut < 0.f || bas > hauteurOeil) return 0.f; // doit tenir en entier dans l'oeil
+		if (droite <= x0 || gauche >= x0 + largeurOeil || bas <= 0.f || haut >= hauteurOeil) return 0.f; // entierement hors de l'oeil
 		const float L = droite - gauche, Ht = bas - haut;
 
 		// Taille du texte : une ligne = un pas ; on reduit si la plus longue deborde ; en dessous de 9 px on ne dessine rien.
@@ -77,10 +77,38 @@ namespace panneau {
 		if (plusLarge > L - 2.f * marge) taille *= (L - 2.f * marge) / plusLarge;
 		if (taille < 9.f) return 0.f;
 
-		r2d->FillRect({ gauche, haut, L, Ht }, { 0.04f, 0.06f, 0.10f, 0.88f });
-		r2d->DrawRect({ gauche, haut, L, Ht }, { 1.f, 0.85f, 0.20f, 1.f }, 2.f);
-		for (int i = 0; i < gNombre; ++i)
-			texte->DrawText({ gauche + marge, haut + marge + pas * float(i) + (pas - taille) * 0.5f }, gLignes[i], police, taille, 0xFFFFFFFF);
+		// Coupe au bord de l'oeil : exiger qu'il tienne en entier le faisait voir d'un seul oeil, les deux vues etant decalees.
+		// On coupe ici, car NkRender2D::PushClip envoie les dessins avant l'effacement de l'ecran et vide l'image.
+		const float finOeil = x0 + largeurOeil;
+		auto Remplir = [&](float g, float h, float d, float b, NkVec4f couleur) {
+			if (g < x0) g = x0;
+			if (d > finOeil) d = finOeil;
+			if (d > g) r2d->FillRect({ g, h, d - g, b - h }, couleur);
+		};
+		const NkVec4f bord(1.f, 0.85f, 0.20f, 1.f);
+		const float e = 2.f; // epaisseur du cadre, en pixels
+		Remplir(gauche, haut, droite, bas, { 0.04f, 0.06f, 0.10f, 0.88f });
+		Remplir(gauche, haut, droite, haut + e, bord);
+		Remplir(gauche, bas - e, droite, bas, bord);
+		Remplir(gauche, haut, gauche + e, bas, bord);
+		Remplir(droite - e, haut, droite, bas, bord);
+		for (int i = 0; i < gNombre; ++i) {
+			char visible[128];
+			int n = 0;
+			float x = gauche + marge, debut = x;
+			for (const char *c = gLignes[i]; *c && n < int(sizeof(visible)) - 1; ++c) {
+				const char lettre[2] = { *c, 0 };
+				const float l = texte->CalcTextWidth(lettre, police, taille);
+				if (x + l > finOeil) break;
+				if (x >= x0) {
+					if (n == 0) debut = x;
+					visible[n++] = *c;
+				}
+				x += l;
+			}
+			visible[n] = 0;
+			if (n) texte->DrawText({ debut, haut + marge + pas * float(i) + (pas - taille) * 0.5f }, visible, police, taille, 0xFFFFFFFF);
+		}
 		if (hauteurPanneauPixels) *hauteurPanneauPixels = Ht;
 		return taille;
 	}

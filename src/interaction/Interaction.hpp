@@ -107,6 +107,28 @@ namespace interaction {
 			float mLongueur = kPortee;
 			// Le meuble tenu suit la main dans un repere horizontal lie au rayon : 'avant' le long du rayon, 'cote' a sa droite.
 			float mAvant = 0.f, mCote = 0.f;
+			// Baisser le rayon rapproche l'objet, le lever l'éloigne : 'avant' = mAvantBase + (distance visée - mVisee0), la
+			// distance visée étant celle où le rayon coupe le plan horizontal de hauteur mPlan.
+			float mAvantBase = 0.f, mVisee0 = 0.f, mPlan = 0.f;
+			float DistanceVisee(const Rayon &r) const;
+	};
+
+	// Ce qu'on VOIT, séparé de la place exacte (D26) : chaque objet rejoint sa place en douceur, les meubles plus lentement
+	// que les petits objets ; un petit objet tenu est soulevé. Les collisions, la pose et la sauvegarde restent sur Objet.
+	struct Pose { float x = 0.f, y = 0.f, z = 0.f, degres = 0.f; };
+
+	class Affichage {
+		public:
+			static constexpr float kSoulever = 0.06f;    // un petit objet porté flotte 6 cm au-dessus de sa surface de pose
+			void MettreAJour(const Objet *objets, int n, int tenu, float dt);
+			const Pose &operator[](int i) const { return mVue[i]; }
+
+		private:
+			static constexpr int kMax = 32;
+			Pose mVue[kMax];
+			Pose mEcart[kMax];                           // vue - cible, qui s'éteint avec le temps
+			int mSupport[kMax];
+			bool mPret = false;
 	};
 
 } // namespace interaction

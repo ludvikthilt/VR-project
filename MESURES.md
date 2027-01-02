@@ -111,21 +111,25 @@ TRAVAIL de 16,403 ms en Debug et 32,870 ms en Release en mono. Les runs stéréo
 leur différence avec le mono comme une mesure précise du coût GPU de l'œil droit.
 
 ## S4 — THILT : coût de la stéréo, coût du décor, optimisation (27/12/2026, Ludovic, 23P003)
-GTX 1050, secteur branché, Release, 640×714 par œil, tête figée, 120 images d'échauffement puis 600 mesurées, deux passes en
-ordre inverse. Série de `mesurer.ps1` ; TRAVAIL médian moyen, en ms (détail : `docs/MESURES_S4_THILT.md`).
+**À conditions égales, l'optimisation D24 retire 61 à 67 % du temps d'image** (THILT, GTX 1050, secteur, Release, 640×714 par
+œil, vsync coupée, tête figée, disposition d'origine ; seuls les shaders changent). TRAVAIL médian, en ms, 600 images :
 
-| | Avant | Après (D24) |
-|---|---|---|
-| Deux yeux | 30,17 | **9,43** |
-| Un seul œil | 16,21 | 5,38 |
-| **Coût de la stéréo** | 13,96 | **4,05** |
-| Deux yeux, sans le décor | 21,52 (série précédente) | 7,72 |
-| **Coût du décor** | 6,37 (série précédente) | **1,71** |
+| Série | Deux yeux, avant → après | Un œil, avant → après | Stéréo, avant → après | Décor, avant → après |
+|---|---|---|---|---|
+| 02/01/2027, n°2 (PC laissé seul) | **33,80 → 13,30 (−61 %)** | 16,09 → 8,14 | 17,70 → 5,16 | 6,76 → 3,90 |
+| 02/01/2027, n°1 (autres programmes lancés pendant la série) | 28,43 → 9,27 (−67 %) | 13,00 → 10,06 | 15,43 → non retenu | 6,25 → 0,97 |
+| 27/12/2026 (« avant » et « après » pris dans deux séries du même jour) | 27,89 → 9,43 (−66 %) | 13,18 → 5,38 | 14,70 → 4,05 | 6,37 → 1,71 |
 
-- Le budget de 13,889 ms à 72 Hz est tenu : pire 95e centile 11,44 ms.
-- L'« avant » est pris vsync active, comme l'application tournait : ses temps s'arrondissent au balayage de l'écran (16,2 ms
-  à un œil, 33,7 ms sur une passe). Sans vsync, la série précédente donnait 27,89 ms à deux yeux et 13,18 à un, soit
-  **14,70 ms** de stéréo ; le gain dû aux seuls shaders est donc d'environ 27,9 -> 9,4 ms (-66 %).
+- Série n°2 complète : `docs/MESURES_S4_THILT.md`. Chaque valeur est la moyenne des médianes de deux passes en ordre inverse.
+- Le **rapport** avant/après est stable ; la **valeur absolue** ne l'est pas : le même ancien shader donne 27,9 puis 33,8 ms selon
+  le jour. La cause n'est pas mesurée (fréquences et température de la carte non relevées).
+- Le budget de 13,889 ms à 72 Hz est tenu en médiane dans les trois séries, mais **pas pour toutes les images** : le 95e
+  centile était de 11,4 ms le 27/12, et monte à 29,4 ms dans la série n°2.
+- Série n°1 : un seul œil y mesure plus long que deux, ce qui est impossible ; son coût de stéréo « après » est écarté.
+- Ces séries sont faites sans le trajet, de jour et dans la disposition de départ. Le coût en temps d'image du trajet, de la
+  nuit et de l'exercice (S5) **n'est pas encore mesuré**.
+- La première version de ce tableau (27/12) annonçait 30,2 → 9,4 ms, avec un « avant » pris vsync active : pas à conditions
+  égales.
 - Fusion du décor : 261 -> 108 envois par œil, mais 26,79 -> 27,74 ms : abandonnée (D21).
 - **Carte graphique** : sur batterie, THILT lance l'application sur sa puce Intel HD 630 (~140 ms, image corrompue) ; ces
   chiffres sont écartés. Le rapport identifie maintenant la carte pour éviter de comparer deux GPU différents.

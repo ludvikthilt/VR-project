@@ -27,4 +27,8 @@ namespace rendu {
 	// Réglages PBR de la matière (rugosité, métal, diffusion) ET sa texture.
 	void AppliquerMatiere(nkentseu::renderer::NkDrawCall3D &dc, Matiere m);
 
+	// Matières qui éclairent d'elles-mêmes : le tracé du trajet (visible aussi la nuit) et l'abat-jour allumé.
+	enum class Lueur { Vert, Orange, Rouge, Bleu, AbatJour, Nombre };
+	void PoserLueur(nkentseu::renderer::NkDrawCall3D &dc, Lueur l);
+
 } // namespace rendu

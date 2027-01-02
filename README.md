@@ -67,8 +67,11 @@ La liste complète, avec les équivalents sur casque, est dans `docs/TOUCHES.md`
 | J / L | Tourner le meuble tenu d'un quart de tour (stick droit) |
 | Clic gauche, rayon sur le sol | Se téléporter au point visé (gâchette) |
 | R | Remettre les meubles à leur place de départ |
-| F5 | Sauvegarder l’aménagement courant dans `Resources/room_state.txt` |
-| F9 | Recharger la dernière sauvegarde |
+| F1 / F2 / F3 | Passer à l'aménagement 1, 2 ou 3, pour comparer (D25) |
+| F5 | Garder la disposition dans l'aménagement affiché |
+| F9 | Relire l'aménagement affiché |
+| F4 | Exercice : les mêmes objets, un trajet plus long et encombré (D29) |
+| T / N / P | Trajet lit-porte (D27) / nuit à la veilleuse (D28) / panneau d'aide |
 | Échap | Quitter proprement |
 
 Au démarrage, une sauvegarde valide est rechargée automatiquement. Le fichier conserve la position et l’orientation
@@ -112,6 +115,9 @@ Retirez les variables d'environnement après les mesures.
 | `docs/TOUCHES.md` | Toutes les touches : regarder, se déplacer, saisir, régler, quitter (simulateur et casque) |
 | `docs/PIECE.md` | Plan coté, mètre virtuel, mobilier |
 | `src/piece/piece.cpp` | Chambre, point d'entrée NKXR, rendu stéréo et mesures |
+| `src/piece/Amenagements.*` | Trois aménagements à comparer (D25) |
+| `src/piece/Exercice.hpp` | Disposition d'exercice (D29) |
+| `src/trajet/` | Trajet lit-porte, largeur libre, obstacles bas, part éclairée (D27, D28) |
 | `src/piece/Sauvegarde.hpp`, `src/piece/Sauvegarde.cpp` | Sauvegarde versionnée et validation de l'aménagement |
 | `src/interaction/` | Interaction avec les meubles et téléportation (module de Ludovic) |
 | `src/panneau/` | Panneau d'aide dans l'espace, projeté séparément dans chaque œil |
@@ -129,5 +135,13 @@ Tests de l'interaction, sans fenêtre ni casque (depuis la racine, clang de MSYS
 
     clang++ -std=c++17 -Isrc -IVR-project/Kits/VR/include tests/test_interaction.cpp src/interaction/Interaction.cpp VR-project/Kits/VR/lib/Release-Windows/NKMath.lib -o test_interaction.exe
     ./test_interaction.exe
+
+Les autres tests se compilent de la même façon :
+
+| Test | Sources en plus de `Interaction.cpp` | Argument |
+|---|---|---|
+| `tests/test_trajet.cpp` | `src/trajet/Trajet.cpp` | |
+| `tests/test_amenagements.cpp` | `src/piece/Amenagements.cpp src/piece/Sauvegarde.cpp` | un dossier vide existant |
+| `tests/SauvegardeTests.cpp` | `src/piece/Sauvegarde.cpp` | |
 
 Mesures S4 (secteur branché, après `jenga build --config Release`) : `pwsh -File mesurer.ps1`.

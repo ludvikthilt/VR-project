@@ -341,4 +341,16 @@ namespace rendu {
 		}
 	}
 
+	void AjouterNuit(NkSceneContext &sctx, const NkVec3f &veilleuse) {
+		NkLightDesc l;
+		l.type = NkLightType::NK_POINT;
+		l.position = veilleuse;
+		l.color = { 1.f, 1.f, 1.f };
+		l.temperatureK = 2200.f;
+		l.intensity = 9.f;      // réglée à l'image : le sol se lit à 2 m, le reste de la pièce reste sombre
+		l.range = 5.f;
+		l.castShadow = true;
+		sctx.lights.PushBack(l);
+	}
+
 } // namespace rendu

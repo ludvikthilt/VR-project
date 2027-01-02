@@ -79,8 +79,49 @@ static void TestMarche() {
 	va(0.f, 2.3f, 0.f, 9.f, -1);      V(b && p.z <= 2.751f);               // fond du couloir
 }
 
+static void TestPorter() {
+	Objet o[5]; Chambre(o);
+	Manipulateur m(o, 5, 3.0f, 3.1f);
+	// Viser plus bas rapproche la chaise, plus haut l'éloigne ; aucun saut à la prise.
+	Rayon r{ Vec3(0.9f, 1.35f, 0.9f), N(Vec3(0.f, -0.45f, -1.f)) };
+	o[1].x = -0.3f; o[1].z = 0.2f; o[0].x = -1.225f;      // le lit écarté, pour laisser la place devant
+	o[3].x = 0.9f; o[3].z = -0.9f;
+	m.MettreAJour(r, false, 0, 0, 0.016f); V(m.Vise() == 3);
+	m.MettreAJour(r, true, 0, 0, 0.016f); const float z0 = o[3].z; V(z0 > -0.901f && z0 < -0.899f);
+	r.direction = N(Vec3(0.f, -0.65f, -1.f)); m.MettreAJour(r, true, 0, 0, 0.016f); const float z1 = o[3].z; V(z1 > z0 + 0.2f);
+	r.direction = N(Vec3(0.f, -0.45f, -1.f)); m.MettreAJour(r, true, 0, 0, 0.016f); V(o[3].z > z0 - 0.01f && o[3].z < z0 + 0.01f); // on revient
+	// Un geste vif ne fait pas passer la chaise de l'autre côté du lit.
+	Objet p[2]; p[0] = O(0.f, 0.f, 0, 0.5f, 0.5f, 3.0f); p[1] = O(1.f, 0.f, 0, 0.4f, 0.9f, 0.4f);
+	Manipulateur n(p, 2, 3.0f, 3.1f);
+	Rayon s{ Vec3(1.f, 0.3f, 1.2f), N(Vec3(0.f, 0.f, -1.f)) };
+	n.MettreAJour(s, false, 0, 0, 0.016f); n.MettreAJour(s, true, 0, 0, 0.016f); V(n.Tenu() == 1);
+	s.origine.x = -1.f; n.MettreAJour(s, true, 0, 0, 0.016f); V(p[1].x >= 0.449f && n.Refuse());
+}
+
+static void TestAffichage() {
+	Objet o[2]; o[0] = O(0.f, 0.f, 0, 0.4f, 0.55f, 0.4f); o[0].dessus = 0.55f;
+	o[1] = O(0.1f, 0.f, 0, 0.1f, 0.1f, 0.1f); o[1].petit = true; o[1].y = 0.55f; o[1].support = 0;
+	Affichage a; a.MettreAJour(o, 2, -1, 0.016f);
+	V(a[0].x == 0.f && a[1].y == 0.55f);                                                   // rien ne bouge au départ
+	o[0].x = 1.f; o[1].x = 1.1f; a.MettreAJour(o, 2, 0, 0.016f);
+	V(a[0].x > 0.05f && a[0].x < 0.5f);                                                    // en chemin, pas d'un coup
+	V(a[1].x - a[0].x > 0.099f && a[1].x - a[0].x < 0.101f);                               // la lampe ne glisse pas sur le chevet
+	float avant = a[0].x; bool depasse = false;
+	for (int k = 0; k < 90; ++k) { a.MettreAJour(o, 2, 0, 0.016f); depasse = depasse || a[0].x < avant - 1e-5f || a[0].x > 1.0001f; avant = a[0].x; }
+	V(!depasse && a[0].x > 0.999f);                                                        // arrive, sans rebond
+	o[0].quarts = 3; o[1].quarts = 3; o[1].x = 1.f; o[1].z = 0.1f;                          // -90 degrés : par le plus court
+	for (int k = 0; k < 4; ++k) {
+		a.MettreAJour(o, 2, 0, 0.016f);
+		const float dx = a[1].x - a[0].x, dz = a[1].z - a[0].z, d = nkentseu::math::NkSqrt(dx * dx + dz * dz);
+		V(d > 0.099f && d < 0.101f);                                                       // elle tourne avec lui, à la même distance
+	}
+	V(a[0].degres > 270.f && a[0].degres < 361.f);
+	a.MettreAJour(o, 2, 1, 1.f); for (int k = 0; k < 60; ++k) a.MettreAJour(o, 2, 1, 0.016f);
+	V(a[1].y > 0.55f + Affichage::kSoulever - 0.002f);                                     // porté : soulevé
+}
+
 int main() {
-	TestSaisie(); TestTeleportation(); TestPetitsObjets(); TestMarche();
+	TestSaisie(); TestTeleportation(); TestPetitsObjets(); TestMarche(); TestPorter(); TestAffichage();
 	printf(ko ? "%d ECHEC(S)\n" : "interaction : tout passe\n", ko);
 	return ko;
 }

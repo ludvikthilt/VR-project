@@ -197,7 +197,15 @@ namespace interaction {
 	void Manipulateur::Deplacer(int i, float x, float z) {
 		Objet &o = mObjets[i];
 		const float ax = o.x, az = o.z;
-		PlacerSeul(i, x, z);
+		// Par pas de 5 cm : un geste vif ne fait pas sauter le meuble par-dessus un autre, il glisse le long.
+		const float dx = x - ax, dz = z - az;
+		const int pas = 1 + int(nkentseu::math::NkSqrt(dx * dx + dz * dz) / 0.05f);
+		bool refus = false;
+		for (int k = 0; k < pas; ++k) {
+			PlacerSeul(i, o.x + dx / pas, o.z + dz / pas);
+			refus = refus || mRefus;
+		}
+		mRefus = refus;
 		if (o.petit) Poser(i);
 		else Emporter(i, o.x - ax, o.z - az, 0);
 	}
@@ -210,6 +218,15 @@ namespace interaction {
 		mRefus = true;
 		if (PlaceLibre(i, x, o.z, o.quarts)) { o.x = x; return; }
 		if (PlaceLibre(i, o.x, z, o.quarts)) { o.z = z; return; }
+	}
+
+	float Manipulateur::DistanceVisee(const Rayon &r) const {
+		constexpr float kMax = 3.5f; // plus loin que la pièce : inutile
+		if (r.origine.y <= mPlan + 0.05f) return mVisee0; // la main est sous le plan : pas de réglage par la visée
+		if (r.direction.y > -0.02f) return kMax;
+		const float h = nkentseu::math::NkSqrt(r.direction.x * r.direction.x + r.direction.z * r.direction.z);
+		const float d = (r.origine.y - mPlan) / -r.direction.y * h;
+		return d < kDistanceMin ? kDistanceMin : (d > kMax ? kMax : d);
 	}
 
 	void Manipulateur::MettreAJour(const Rayon &r, bool saisir, int tourner, float pousser, float dt) {
@@ -234,6 +251,9 @@ namespace interaction {
 			mAvant = dx * fx + dz * fz;
 			mCote = dx * -fz + dz * fx;
 			if (mAvant < kDistanceMin) mAvant = kDistanceMin;
+			mAvantBase = mAvant;
+			mPlan = mPoint.y < 0.5f ? mPoint.y : 0.5f; // plan bas : la distance reste facile à doser, même sur l'armoire
+			mVisee0 = DistanceVisee(r);
 			mRefus = false;
 		}
 		// 3) Poser : au relache. Le meuble reste a la derniere place libre ou il est passe.
@@ -244,9 +264,12 @@ namespace interaction {
 		if (mTenu < 0) return;
 
 		// 4) Porter : rapprocher / eloigner, tourner d'un quart de tour, suivre le rayon.
-		mAvant += pousser * kVitessePousser * dt;
+		mAvantBase += pousser * kVitessePousser * dt;
+		const float ecart = DistanceVisee(r) - mVisee0;
+		mAvant = mAvantBase + ecart;
 		if (mAvant < kDistanceMin) mAvant = kDistanceMin;
 		if (mAvant > kPortee) mAvant = kPortee;
+		if (pousser != 0.f) mAvantBase = mAvant - ecart; // les flèches ne s'accumulent pas au-delà des limites
 
 		Objet &o = mObjets[mTenu];
 		if (tourner != 0) {
@@ -281,6 +304,43 @@ namespace interaction {
 		}
 		destination = p;
 		return true;
+	}
+
+	void Affichage::MettreAJour(const Objet *objets, int n, int tenu, float dt) {
+		if (n > kMax) n = kMax;
+		auto tour = [](float a) { while (a > 180.f) a -= 360.f; while (a < -180.f) a += 360.f; return a; };
+		// Deux passes : d'abord les meubles, puis les petits objets, placés d'après ce qu'on VOIT de leur meuble.
+		for (int passe = 0; passe < 2; ++passe) {
+			for (int i = 0; i < n; ++i) {
+				const Objet &o = objets[i];
+				if (int(o.petit) != passe) continue;
+				Pose cible;
+				cible.x = o.x; cible.y = o.y; cible.z = o.z; cible.degres = RotationDegres(o);
+				const bool porte = o.petit && o.support >= 0 && o.support < n && i != tenu;
+				if (porte) { // solidaire du plateau : même rotation, même glissement que le meuble affiché
+					const Objet &s = objets[o.support];
+					const Pose &v = mVue[o.support];
+					const float a = tour(v.degres - RotationDegres(s)) * 0.0174532925f;
+					const float c = nkentseu::math::NkCos(a), q = nkentseu::math::NkSin(a), dx = o.x - s.x, dz = o.z - s.z;
+					cible.x = v.x + dx * c + dz * q;
+					cible.z = v.z - dx * q + dz * c;
+					cible.y = v.y + s.dessus;
+					cible.degres += tour(v.degres - RotationDegres(s));
+				} else if (i == tenu && o.petit) cible.y += kSoulever;
+
+				const int lien = porte ? o.support : -1;
+				Pose &e = mEcart[i], &v = mVue[i];
+				if (!mPret) e = Pose{};
+				else if (lien < 0 || lien != mSupport[i]) { e.x = v.x - cible.x; e.y = v.y - cible.y; e.z = v.z - cible.z; e.degres = tour(v.degres - cible.degres); }
+				mSupport[i] = lien;
+				// Temps de réponse : 50 ms un petit objet tenu, 90 ms un meuble tenu, 140 ms le reste (rechargement, R).
+				const float tau = i == tenu ? (o.petit ? 0.05f : 0.09f) : 0.14f;
+				const float k = tau / (tau + dt); // amortissement stable quel que soit dt
+				e.x *= k; e.y *= k; e.z *= k; e.degres *= k;
+				v.x = cible.x + e.x; v.y = cible.y + e.y; v.z = cible.z + e.z; v.degres = cible.degres + e.degres;
+			}
+		}
+		mPret = true;
 	}
 
 } // namespace interaction

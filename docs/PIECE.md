@@ -55,6 +55,9 @@ Cinq modèles `.obj` ont été produits avec l'aide de Claude (voir `CREDITS.md`
 
 Les positions sont calculées à partir des cotes de la chambre ; elles ne résultent pas d'un relevé meuble par meuble.
 
+Ces places sont celles du lancement et de la touche R. La disposition d'exercice (touche F4, D29) range les mêmes meubles
+autrement pour compliquer le trajet : elle est inventée et ne représente pas la chambre de la grand-tante.
+
 Le 19 décembre 2026, les modèles ont été régénérés avec plus de détails (`generer_meubles.py`, décision D12) : mêmes
 dimensions, mêmes places. Le tapis a maintenant une bordure et des franges de 4 cm aux deux bouts.
 

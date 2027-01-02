@@ -33,11 +33,30 @@ dans l'aide en haut à gauche (« Vise : … »).
 | Flèche haut / flèche bas (en tenant) | Éloigner / rapprocher l'objet tenu | Stick gauche |
 | J / L (en tenant) | Tourner l'objet d'un quart de tour | Stick droit |
 | R | Remettre meubles et objets à leur place de départ | — |
-| F5 | Sauvegarder l'aménagement courant | — |
-| F9 | Recharger le dernier aménagement sauvegardé | — |
+| F1 / F2 / F3 | Passer à l'aménagement 1, 2 ou 3 (D25) ; s'il y a des changements non gardés, appuyer deux fois | — |
+| F5 | Garder la disposition dans l'aménagement affiché | — |
+| F9 | Relire l'aménagement affiché, sans les changements | — |
 
-Une sauvegarde valide est également rechargée au démarrage. Elle se trouve dans `Resources/room_state.txt`, relativement
-au dossier de lancement ; `R` remet la disposition initiale sans supprimer ce fichier.
+Pour comparer avant et après : F1 puis F5 (avant), F2, réaménager, F5 (après), puis F1 et F2 pour passer de l'un à l'autre.
+Le dernier aménagement utilisé revient au lancement (`Resources/room_state*.txt`) ; `R` remet la disposition d'origine sans
+rien effacer. En tenant un objet, **baisser le rayon le rapproche, le lever l'éloigne** ; les flèches ajustent (D26).
+
+## Le trajet et la nuit
+
+| Touche | Action |
+|---|---|
+| F4 | Exercice : les mêmes objets, un trajet plus long et encombré (D29) ; R ramène à la chambre réelle |
+| T | Montrer ou cacher le trajet du lit à la porte, sa largeur et les obstacles bas (D27) |
+| N | Éteindre : seule la lampe de chevet éclaire ; on la saisit et on la pose où il faut (D28) |
+| P | Montrer ou cacher le panneau d'aide, qui masque la fenêtre |
+
+Trait **vert** : 0,80 m ou plus ; **orange** : 0,60 à 0,80 m ; **rouge** : moins. La barre en travers montre le passage le plus
+étroit. Un objet bas **cerné de rouge** est sur le trajet : on peut buter dessus. `VR_NUIT=1` lance l'application de nuit,
+`VR_EXERCICE=1` dans l'exercice.
+
+**L'exercice** : obtenir un trait vert partout, aucun objet cerné de rouge, puis, de nuit, le plus de trajet éclairé possible.
+F4, comme R, remplace la disposition à l'écran sans prévenir : la garder avant avec F5 si on y tient. Pour garder son résultat
+sans perdre la chambre réelle : F2, puis F5.
 
 Ce qui se saisit :
 - les **meubles** : lit, armoire, table de chevet, chaise, tapis. Un meuble tenu devient **vert** ; il ne sort pas de

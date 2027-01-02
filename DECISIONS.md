@@ -267,6 +267,8 @@ Format : le problème, deux options, le choix, la raison.
   chaque œil avec la matrice vue-projection correspondante.
 - **Choix** : B, dans `src/panneau/`. Le panneau est dessiné dans l'overlay après les images des yeux.
 - **Raison** : conserver la parallaxe stéréoscopique du panneau sans qu'un meuble puisse masquer les consignes.
+- **Corrigé au jalon 5** (Ludovic, 23P003) : le panneau n'était dessiné que s'il tenait en entier dans l'œil. Les deux vues étant
+  décalées, il n'apparaissait parfois que d'un côté. Il est maintenant coupé au bord de chaque œil, et la touche P le cache.
 
 ---
 
@@ -343,7 +345,83 @@ Format : le problème, deux options, le choix, la raison.
   1. illumination par voxels sautée : 32 lectures 3D par pixel dans une grille que nous ne remplissons jamais ;
   2. ni ombre ni reflet pour une surface qui tourne le dos à la lampe, ou hors de sa portée ;
   3. le filtre d'ombre complet seulement au bord des ombres : ailleurs, 5 lectures suffisent.
-- **Résultat** : 30,2 -> 9,4 ms (`docs/MESURES_S4_THILT.md`), sous le budget de 13,9 ms, sans pixel visiblement différent
+- **Résultat** : à conditions égales, 33,8 -> 13,3 ms (-61 %) dans la série la plus propre, -66 et -67 % dans les deux autres
+  (`MESURES.md`). Budget de 13,9 ms tenu en médiane, pas à chaque image. Aucun pixel visiblement différent
   sur deux points de vue comparés (écart moyen 0,0 sur 255).
 - **Limite** : recopier les shaders du moteur effacerait ces changements ; et si l'on remplit un jour la grille de voxels,
   il faut retirer la ligne correspondante de `NkVoxelAO.glsli`.
+
+---
+
+## D25 — S5 — Garder un aménagement, ou pouvoir en comparer plusieurs ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : la sauvegarde de Siméon garde une disposition. Or la famille doit comparer la chambre d'avant et celle
+  d'après, et F5 écrasait la première. De plus, R ramenait à la disposition rechargée au lieu de celle d'origine.
+- **Option A** : un seul fichier, à recopier soi-même.
+- **Option B** : trois aménagements (F1, F2, F3) par-dessus la même écriture validée (`Sauvegarde`), le dernier utilisé
+  étant repris au lancement.
+- **Choix** : B (`src/piece/Amenagements`). Un aménagement vide laisse la disposition à l'écran ; des changements non gardés
+  demandent d'appuyer une seconde fois ; un fichier abîmé ne change rien à l'écran.
+- **Corrigé au passage** : les places d'origine sont retenues avant le chargement (touche R), et une mesure
+  (`VR_MEASURE_EXIT`) part toujours de la disposition d'origine, sinon deux machines ne mesurent pas la même scène.
+
+---
+
+## D26 — S5 — Comment bouge un objet qu'on porte ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : l'objet sautait à chaque image, pivotait d'un coup, ne se rapprochait qu'aux flèches, et un geste vif
+  pouvait le faire passer de l'autre côté d'un meuble.
+- **Option A** : un moteur physique.
+- **Option B** : garder la place exacte pour les collisions et la sauvegarde, et afficher une place qui la rejoint en douceur.
+- **Choix** : B. Baisser le rayon rapproche l'objet, le lever l'éloigne ; il avance par pas de 5 cm ; il répond en 90 ms pour
+  un meuble, 50 ms pour un petit objet, qui se soulève de 6 cm. La lampe reste solidaire du chevet pendant le mouvement.
+- **Raison** : rien ne change dans les règles de pose (D8), et le calcul se teste sans casque.
+
+---
+
+## D27 — S5 — Comment mesurer la largeur libre du trajet lit -> porte ?
+- **Décidé par** : TETKA Ludovic Thibaud (23P003) ; module prévu pour Siméon dans `EQUIPE.md`, à valider avec lui
+- **Problème** : le sujet demande le trajet tracé au sol et sa largeur libre la plus étroite. Un chemin « le plus court » rase
+  les meubles et donne une largeur qui ne veut rien dire.
+- **Option A** : le plus court chemin, puis mesurer autour.
+- **Option B** : le chemin dont le passage le plus étroit est le plus **large** possible, puis le plus court à largeur égale.
+- **Choix** : B (`src/trajet/`), sur une grille de 2 cm, la tolérance du sujet. On part à 30 cm du milieu d'un long côté du lit.
+  Largeur = deux fois la distance au mur ou au meuble le plus proche. Calcul : 2 à 4 ms, seulement quand un objet bouge.
+- **Affiché** : trait vert, orange ou rouge, barre en travers du passage le plus étroit, obstacles bas cernés de rouge.
+- **À savoir** : les seuils (0,80 m large, 0,60 m serré, 0,40 m bouché) et les 25 cm autour du trait sont nos choix, pas des
+  normes. Dans la disposition d'origine, le passage le plus étroit est la porte (0,80 m) et le tapis est sur le trajet.
+
+---
+
+## D28 — S5 — La nuit et la veilleuse
+- **Décidé par** : TETKA Ludovic Thibaud (23P003) ; module prévu pour Siméon dans `EQUIPE.md`, à valider avec lui
+- **Problème** : il faut vérifier le trajet de nuit, à la seule lumière d'une veilleuse qu'on saisit et qu'on pose.
+- **Option A** : un objet veilleuse en plus.
+- **Option B** : la lampe de chevet, déjà saisissable (D13), devient la seule lumière quand on éteint (touche N).
+- **Choix** : B. Elle porte ombre : un meuble mal placé assombrit vraiment le sol. L'affichage donne la part du trajet à moins
+  de 2 m de la lampe et sans meuble devant (75 sur 100 dans la disposition d'origine).
+- **Limite** : c'est un critère de distance et d'ombre, pas un éclairement en lux.
+
+---
+
+## D29 — S5 — Un trajet qui demande vraiment de réaménager
+- **Décidé par** : TETKA Ludovic Thibaud (23P003)
+- **Problème** : dans la chambre mesurée, le lit touche le mur de la porte. Le trajet fait 1,31 m, presque droit, et ne demande
+  que d'écarter le tapis : on ne voit pas à quoi sert l'outil.
+- **Option A** : changer la disposition de départ. Elle ne serait plus la chambre réelle, et les mesures ne se compareraient plus.
+- **Option B** : une disposition d'exercice à part (touche F4), avec les mêmes objets, la chambre réelle restant au départ.
+- **Choix** : B (`src/piece/Exercice.hpp`). Le lit est au fond, contre l'armoire : on se lève côté mur, on longe le lit, on
+  tourne à son pied, on passe la chaise, puis on traverse jusqu'à la porte. Le départ et l'arrivée restent ceux du sujet.
+
+| | Chambre réelle | Exercice | Exercice, une solution |
+|---|---|---|---|
+| Longueur du trajet | 1,31 m | 3,69 m | non relevée |
+| Passage le plus étroit | 0,80 m (porte) | 0,60 m (chaise) | 0,80 m (porte) |
+| Obstacles bas | tapis | tapis, plaid, livre | aucun |
+| Trajet éclairé la nuit | 75 sur 100 | 31 sur 100 (le lit cache la lampe) | 94 sur 100 |
+
+- **Solution vérifiée par le test** : chevet et lampe contre le mur de la porte, chaise dans l'angle du fond, livre et plaid sur
+  le lit, tapis sous le lit. Ces chiffres sont calculés par `tests/test_trajet.cpp`.
+- **Corrigé au passage** : le trait ne rase plus un montant quand il a la place ; une lampe posée sur une chaise n'est plus
+  comptée comme cachée par son dossier.
+- **Limite** : dans l'exercice, le lit collé à l'armoire empêche d'en ouvrir les portes ; l'application ne le signale pas.
